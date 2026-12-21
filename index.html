@@ -1,11 +1,13 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lernpfad · Mein Lernplan</title><link rel="stylesheet" href="style.css?v=2"><script defer src="app.js?v=2"></script></head>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lernpfad · Abitur 2027</title><link rel="stylesheet" href="style.css?v=3"><script defer src="plan.js?v=3"></script><script defer src="app.js?v=3"></script></head>
 <body>
 <header><div class="wrap"><strong><svg width="39" height="35" viewBox="0 0 40 36" aria-hidden="true"><path fill="#00846c" d="M1 30 16 4q2-4 4 0l6 11 3-5 11 20H29L18 12 8 30Z"/><path fill="#55c499" d="m12 30 6-11 7 11Z"/></svg>Lernpfad</strong>
-<nav><button data-tab="3">Monat</button><button data-tab="4">Tag</button><button data-tab="0">Woche</button><button data-tab="1">Fächer</button><button data-tab="2">Statistik</button></nav>
+<nav aria-label="Ansichten"><button data-tab="5">Übersicht</button><button data-tab="3">Monat</button><button data-tab="4">Tag</button><button data-tab="0">Woche</button><button data-tab="1">Fächer</button><button data-tab="2">Statistik</button></nav>
 <button id="focusBtn" class="outline"></button></div></header>
 <main class="wrap">
-<div class="row"><h1>Mein Lernplan</h1><button class="primary" id="add">Einheit hinzufügen</button></div>
+<section id="dashboard"></section>
+<section id="library"></section>
+<div class="row"><h1>Mein Lernplan</h1><button class="primary" id="add" aria-label="Einheit hinzufügen">Einheit hinzufügen</button></div>
 <section id="planner">
 <div class="mast"><div id="counts"></div><div><h2>Lernplan</h2><div id="subtitle"></div></div><div class="tools"><button id="back" aria-label="Zurück"></button><input id="jump" aria-label="Datum wählen"><button id="forward" aria-label="Weiter"></button></div></div>
 <div id="exams"></div>
@@ -16,6 +18,15 @@
 <div class="row week"><div class="row"><button id="prev" aria-label="Vorige Woche"></button><button id="next" aria-label="Nächste Woche"></button><h2 id="range"></h2></div><button id="today" class="outline">Heute</button></div>
 <div id="days"></div><section id="content"></section>
 <footer></footer>
+<dialog id="references"><div class="row"><h2>Planung & Quellen</h2><button class="close" aria-label="Schließen"></button></div>
+<p>Der Plan ist ein Vorschlag vom 21. Dezember 2026 bis zum 18. Mai 2027. Die Zeiten sind frei verschiebbar. Erledigte Einheiten zählen mit ihrer geplanten Dauer. Fortschritt und Notizen bleiben in diesem Browser.</p>
+<h3>BRC und VWL</h3><p>Die drei BRC- und fünf VWL-Schwerpunkte stammen aus den beiden schulischen Planungen zur Abiturvorbereitung 2027. Die Buchseiten beziehen sich auf die dort genannten Bände. Für Themen außerhalb der Lernseiten nutze bitte die zugehörigen Unterrichtsmaterialien.</p>
+<h3>Mathematik</h3><p>Die Aufgaben orientieren sich am <a href="https://cuvo.nibis.de/index.php?p=download&amp;upload=208" target="_blank" rel="noopener">Kerncurriculum Mathematik</a>, Abschnitt 3.3.2.2, BG Wirtschaft auf erhöhtem Niveau, sowie am Mathe-Vorabi. Ergänzend gibt es die <a href="https://www.iqb.hu-berlin.de/media/documents/M_Inhaltliche_Vereinbarungen_zur_Gestaltung_der_Aufgaben.pdf" target="_blank" rel="noopener">inhaltlichen Vereinbarungen des IQB</a> zum Aufgabenpool.</p>
+<h3>Berufliche Informatik</h3><p>Grundlage sind deine Lernseiten und die <a href="https://schafermax809-arch.github.io/informatik-php/material/klausurinhalte.pdf" target="_blank" rel="noopener">schulische Klausurübersicht zu PHP</a>. Die Eingrenzung für 2027 ist für BIN und Mathe noch mit dem Kurs abzugleichen.</p>
+<h3>Termine</h3><p>Der <a href="https://www.mk.niedersachsen.de/download/99040/Abiturtermine_2027.pdf" target="_blank" rel="noopener">Terminplan des Landes Niedersachsen</a> bestätigt BRC, Englisch und Mathe. Der 26.04. für BIN stammt aus deiner Angabe. Der 21.04. ist der schriftliche VWL-Termin und hier ein Lernziel. Für P5 gilt der mündliche Zeitraum 19.05.–07.06.2027.</p>
+<label>Dein mündlicher VWL-Termin<input type="date" id="oral" min="2027-05-19" max="2027-06-07"></label>
+<button class="primary" id="saveOral">Übernehmen</button></dialog>
+<dialog id="lesson"><div class="row"><span id="lessonLabel"></span><button class="close" aria-label="Schließen"></button></div><h2 id="lessonTitle"></h2><button id="lessonMeta" title="Tagesplan öffnen"></button><p id="lessonTask"></p><div id="lessonLinks"></div><div class="row"><button id="modify">Bearbeiten</button><button id="toggleDone" class="primary"></button></div></dialog>
 </main>
 <dialog id="edit"><form id="form"><div class="row"><h2 id="formTitle"></h2><button class="close" type="button" aria-label="Schließen"></button></div>
 <label>Fach<input name="subject" required maxlength="45" list="subjects" placeholder="z. B. Mathematik"></label><datalist id="subjects"></datalist>
