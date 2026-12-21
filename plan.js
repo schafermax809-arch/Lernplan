@@ -145,7 +145,7 @@ function planDate(code){
   return (code.startsWith('12')?'2026':'2027')+'-'+code.slice(0,2)+'-'+code.slice(2)
 }
 const buffers = '1227 0102 0103 0110 0117 0124 0131 0207 0214 0221 0228 0307 0308 0314 0321 0328 0404 0411 0418 0425 0502 0509 0516'.split(' ').map(planDate)
-function buildPlan(){
+function originalPlan(){
   const dates=new Set()
   return blocks.map(row=>{
     const [day,resource,duration,area,topic,notes]=row.split('|')
@@ -169,4 +169,163 @@ const chapters={
  'Letzte BIN-Runde':'spickzettel','Inflation & EZB':'lernen/organe','Transmission':'lernen/transmission',
  'EZB im Gespräch':'lernen/instrumente','Geld- und Fiskalpolitik':'lernen/ausrichtung',
  'Teil-B-Generalprobe':'klausur'
+}
+// Zweites Fach am selben Tag. Die Aufgaben greifen konkrete frühere Themen wieder auf.
+// MMDD | Material | Bereich | Lernziel | Arbeitsauftrag für eine Fokusrunde
+const practice=`
+1221|M|1|Ableitungen auffrischen|Leite K(x)=0,02x³−0,6x²+20x+300 zweimal ab. Berechne K′(10) und erkläre, warum die Fixkosten verschwinden. Prüfe deinen Ansatz durch den Vergleich mit einer Wertetabelle.
+1222|B|2|Bilanz aus dem Kopf|Skizziere die Bilanz von gestern ohne Unterlagen. Berechne bei 80.000 € Eigenkapital, 40.000 € langfristigem Fremdkapital, 100.000 € Anlagevermögen und 160.000 € Bilanzsumme beide Kennzahlen. Kontrolliere mit dem Buch.
+1223|M|1|Von Grenzkosten zu Kosten|Bilde zu K′(x)=0,06x²−1,2x+20 eine Stammfunktion. Ergänze 300 € Fixkosten und überprüfe dein Ergebnis mit der Kostenfunktion vom Montag. Erkläre das Integral von 0 bis 10.
+1228|M|1|Kostenrechnung im Mix|Setze den Preis auf 24 € und nutze die Kostenfunktion vom 21.12. Berechne den Grenzgewinn bei 10 Stück und die Gewinnänderung von 10 bis 20 Stück. Kontrolliere einmal über das Integral und einmal über die Differenz.
+1229|V|5|Importe verteidigen|Greife dein Importprodukt vom 23.12. auf. Begründe in zwei Minuten einen Einfuhrzoll. Wechsle zur Verbrauchersicht, widersprich dir selbst und gewichte beide Argumente.
+1230|I|1|Eine Bestellung erklären|Zeichne den Weg einer Bestellung vom Eingabefeld bis zur Bestätigung ohne Vorlage. Markiere je einen Verarbeitungsschritt im Browser und auf dem Server. Vergleiche mit deiner Skizze vom Montag.
+0104|M|1|Ableiten ohne Hilfe|Für E(x)=28x und K(x)=0,5x²+8x+80 bestimme G und G′. Erkläre den Schnittpunkt von Grenzerlös und Grenzkosten. Prüfe dein Ergebnis an den Nachbarwerten.
+0105|B|2|Kennzahlen erklären|Rekonstruiere drei Kennzahlen aus der gestrigen GuV-Übung. Erkläre in eigenen Worten, warum trotz steigendem Gewinn die Umsatzrentabilität sinken kann. Belege das mit zwei Zahlenpaaren.
+0106|M|1|Integrale wiederholen|Nutze die Grenzkostenfunktion vom Dienstag. Integriere von 10 bis 20 und prüfe das Ergebnis über K(20)−K(10). Erkläre den Unterschied zwischen variablen Kosten und Gesamtkosten.
+0107|B|0|Gewinnschwelle prüfen|Rechne den Fall vom 29.12. bei 12.600 € Fixkosten erneut. Stelle die Deckungsbeitragsrechnung der Gewinnfunktion gegenüber. Begründe, weshalb sich die Gewinnschwelle verschiebt.
+0111|M|2|Matrixprodukt erklären|Rekonstruiere den Gozinto-Graphen vom Samstag. Erhöhe die Endnachfrage für ein Produkt um fünf Stück. Berechne von Hand den zusätzlichen Bedarf eines Rohstoffs und prüfe seine Einheit.
+0112|B|0|AG-Organe abfragen|Schließe die Mindmap. Wer bestellt den Vorstand, wer überwacht ihn und wer beschließt über die Verwendung des Bilanzgewinns? Korrigiere deine frei gesprochenen Antworten mit LS 6.1.
+0113|M|1|Gewinn und Integral im Mix|Nutze die Gewinnfunktion vom 04.01. Bestimme das Maximum auf [0,30] und die Gewinnänderung von 15 bis 25 Stück über das Integral von G′. Erkläre, weshalb die Änderung trotz zwischenzeitlichem Maximum null ist.
+0114|I|1|Formular aus dem Kopf|Schreibe das Mengenfeld vom Dienstag ohne Vorlage. Erkläre, wozu der Server das name-Attribut braucht. Probiere einen leeren Wert und eine negative Menge aus und notiere erforderliche Prüfungen.
+0115|V|5|Zoll oder Freihandel?|Begründe am Beispiel von Rad und Hemd vom 07.01. einen Spezialisierungsvorteil. Erkläre frei, wie ein Importzoll diesen Vorteil verändern könnte. Formuliere ein Gegenargument.
+0118|M|1|Gauß und Ableitungen|Stelle für eine quadratische Funktion mit f(0)=3, f(2)=7 und f′(2)=0 ein Gleichungssystem auf. Löse es und kontrolliere alle Bedingungen. Vergleiche mit der Aufgabe vom Freitag.
+0119|I|2|Rabatt mit Benutzereingabe|Öffne erst nach dem Entwurf dein Struktogramm vom 06.01. Verbinde die Rabattentscheidung mit einem Formular. Erkläre, wie du die Eingabe in PHP einliest und vor der Rechnung prüfst.
+0120|B|2|Controlling verknüpfen|Ordne die Kostenabweichung vom 14.01. einer BSC-Perspektive zu. Bestimme eine Folgewirkung für eine zweite Perspektive und erkläre den Kontrollschritt im PDCA-Zyklus.
+0121|V|5|Devisenmarkt abfragen|Eine US-Rechnung beläuft sich auf 1.200 Dollar. Vergleiche die Eurokosten bei 1,20 und 1,00 Dollar je Euro. Zeichne einen passenden Nachfrageschock und erkläre einen möglichen Eingriff bei festem Kurs.
+0122|B|2|LG 6 im Schnelltest|Schreibe EBIT-Marge, Eigenkapitalquote und Anlagendeckung II aus dem Kopf auf. Skizziere für jedes Ergebnis eine passende Managemententscheidung. Prüfe alle drei Formeln vor der Probeklausur.
+0127|M|3|Normalverteilung abfragen|Zeichne aus dem Kopf die Dichte vom 22.01. Markiere die mittleren 90 % und bestimme beide Grenzen. Prüfe den Abstand zum Mittelwert und vergleiche die obere Grenze mit dem 95%-Quantil.
+0128|B|0|SOUL-Referat vorbereiten|Prüfe deine Zuordnung im BRC-Kurs. Formuliere die Leitfrage für deine Präsentation, wähle einen konkreten Unternehmensfall und verteile die noch offenen Schritte für die Abgabe am 08.02.
+0208|B|0|SOUL-Abgabe prüfen|Sprich die zentrale Aussage deines Referats frei durch. Prüfe Rechenbeispiel, Quellen und Lesbarkeit. Kontrolliere die Abgabe deiner Gruppe bis 23:59 Uhr und sichere eine Kopie.
+0209|I|2|Vorabi im Kurzformat|Zeichne eine Versandentscheidung mit zwei Preisgrenzen. Schreibe den PHP-Code aus dem Kopf und teste Werte genau auf beiden Grenzen. Korrigiere mit deinem Ablaufplan vom Montag.
+0212|M|2|Materialbedarf im Mix|Erkläre ohne Unterlagen den Unterschied zwischen direkter Materialverflechtung und einem Leontief-Modell. Wiederhole eine Zeile der Rechnung vom 30.01. mit geänderter Endnachfrage und kontrolliere durch Einsetzen.
+0216|M|1|Wachstum erkennen|Ordne f′=0,2f, f′=0,2(100−f) und f′=0,002f(100−f) den Modellen vom Samstag zu. Vergleiche die Anfangsraten für f(0)=10 und skizziere den langfristigen Verlauf.
+0217|B|1|Von SWOT zur Marke|Wähle ein Risiko aus deiner SWOT vom 09.02. Leite eine Ansoff-Strategie, ein Zielsegment und eine passende Markenentscheidung ab. Verteidige die Kombination in einem kurzen Verkaufsgespräch.
+0218|M|1|Produkt und Verkettung|Leite f(x)=(2x+1)·e^(−0,5x) ab. Markiere die äußere und die innere Ableitung. Bestimme eine Extremstelle und überprüfe den Vorzeichenwechsel mit zwei Testwerten.
+0219|B|1|Marketingfall prüfen|Entwirf ohne Hilfen für eine neue Produktvariante ein messbares Ziel und zwei Kennzahlen. Begründe, ob es sich um Variation oder Differenzierung handelt. Prüfe deine Begriffe am Lehrbuch.
+0222|I|2|PHP ohne Vorlage|Programmiere eine Fallunterscheidung für drei Mengenrabatte. Verwende Testfälle genau an den Schwellen und einen ungültigen Wert. Gleiche die Fehler mit deiner Vorabi-Auswertung ab.
+0223|M|1|Bestand und Extremum|Nutze die Rate vom 20.02. Bestimme den Zeitpunkt des größten Zuwachses und den Gesamtzuwachs auf [0,6]. Erkläre den Unterschied zwischen Maximum der Rate und Maximum des Bestands.
+0224|B|2|Engpass neu rechnen|Verändere die Kapazität im Fall vom Dienstag auf 640 Minuten. Ordne die Produkte nach DB pro Minute, bestimme beide Mengen und vergleiche den Gesamt-DB mit einer falschen Reihenfolge.
+0225|I|2|Schleifen verfolgen|Notiere zu den Positionswerten 8, 12 und 5 eine Zählschleife, die alle Werte addiert. Zeichne die Variablentabelle vor und nach jedem Durchlauf. Prüfe zusätzlich den leeren Warenkorb.
+0226|M|1|Preisgrenzen herleiten|Verwende K vom 05.01. Teile die variablen Kosten und danach die Gesamtkosten jeweils durch x für 0<x≤80. Bestimme das Betriebsminimum und skizziere, wie du das Betriebsoptimum numerisch ermittelst.
+0302|M|2|Vektoren im Raum|Gegeben sind A(1,2,0), B(4,2,0) und C(1,5,0). Bilde die Vektoren AB und AC und bestimme ihre Längen. Prüfe mit dem Skalarprodukt, ob bei A ein rechter Winkel vorliegt.
+0303|B|3|Die Bestellmenge begründen|Zeichne Bestell-, Lager- und Gesamtkosten aus dem Kopf. Beschreibe eine Verschiebung des Minimums bei steigenden Lagerkosten. Prüfe mit einem neuen Wert in der Tabelle vom Dienstag.
+0304|I|2|Warenkorb testen|Kombiniere die Schleife vom Samstag mit einer Versandkostenfreigrenze von 50 €. Teste die Summen 49,99 €, 50 € und 50,01 €. Begründe, wo im Ablauf die Versandentscheidung stehen muss.
+0305|M|3|Binomialmodell erkennen|Bei zehn unabhängigen Versuchen liegt die Trefferchance jeweils bei 0,2. Berechne die Wahrscheinlichkeit für null, genau einen und mindestens zwei Treffer. Prüfe, ob die drei Ergebnisse zusammen eins ergeben.
+0310|M|1|Funktionen verbinden|Verbinde f(x)=x² bis x=2 mit g(x)=ax+b ab x=2. Bestimme a und b so, dass Wert und Steigung am Übergang übereinstimmen. Prüfe beide Bedingungen ohne Rechner.
+0312|B|0|Aus zwei Klausuren lernen|Wähle aus jeder der beiden ZA-Aufgaben dieser Woche den teuersten Fehler. Löse den jeweiligen Teilschritt ohne Vorlage und notiere, woran du den Fehler künftig erkennst.
+0315|M|3|Trefferzahlen vorhersagen|Berechne für das Modell vom Samstag mit dem Rechner die kleinste obere Grenze, unter der oder genau auf der mindestens 95 % der Trefferzahlen liegen. Erkläre das Ergebnis als Prognose für einen neuen Versuch.
+0316|I|1|Formulare gezielt prüfen|Nimm einen Fehler aus deiner Liste vom 13.03. Rekonstruiere den Request mit einem leeren und einem fehlenden Feld. Schreibe auf, an welcher Stelle der Eingabeprüfung der Fehler abgefangen werden sollte.
+0317|B|0|Kritische Mengen im Mix|Erkläre zuerst frei, was an der Gewinnschwelle und was bei der kritischen Menge zweier Alternativen gleich ist. Ändere in beiden Aufgaben dieser Woche eine fixe Größe und berechne die neuen Schnittpunkte.
+0319|M|1|Stammfunktionen testen|Leite e^(2x)/2, ln(x) für x>0 und −cos(x) ab. Ordne die Ergebnisse passenden Integralen zu. Prüfe an einer selbst gewählten Grenze, ob das Vorzeichen stimmt.
+0322|I|2|Grenzfälle wiederholen|Übertrage das Formular vom Samstag auf eine andere Rabattstaffel. Begründe drei Grenzfälle und prüfe sie mit einer Variablentabelle. Vergleiche Soll- und Ist-Ausgabe.
+0324|M|3|Prognose oder Schätzung?|Vergleiche bei n=200 zwei Fragen. Wie viele Treffer sind bei p=0,35 plausibel? Welche Werte für p passen zu 70 Treffern? Berechne das erste Intervall und skizziere für das zweite den Schätzansatz aus deinem Kurs.
+0331|M|2|Vom Skalarprodukt zum Winkel|Wandle die Aufgabe vom Vortag ab, indem du C durch (0,3,4) ersetzt. Prüfe den Winkel bei A und begründe, ob sich die Länge von AB ebenfalls ändert. Rechne ohne Musterlösung.
+0402|V|4|Zins und Konjunktur|Zeichne ohne Unterlagen eine Wirkungskette von der Leitzinserhöhung zur Inflation. Ergänze einen Effekt auf den Staatshaushalt und einen auf den Außenhandel. Nenne zwei Grenzen deiner Erklärung.
+0405|M|1|Rotation veranschaulichen|Skizziere die Rotation von f(x)=2x auf [0,2] um die x-Achse. Stelle das Integral der Kreisflächen auf und vergleiche den Wert mit dem Volumen des entsprechenden Kegels.
+0409|M|1|Integrale mit offener Grenze|Bestimme die Fläche unter e^(−x) von 0 bis b. Untersuche den Grenzwert für b gegen unendlich und erkläre, warum die Fläche trotz unbeschränktem Intervall endlich ist.
+0412|M|1|Übergänge aus dem Kopf|Verbinde f(x)=x²+1 mit einer Geraden bei x=3 ohne Knick. Stelle beide Bedingungen auf und prüfe die Lösung. Vergleiche dein Vorgehen mit der Scharaufgabe vom Samstag.
+0413|M|2|Gleichgewicht prüfen|Wähle die Übergangsmatrix vom 06.03. Prüfe einen Fixvektor durch Multiplikation. Erkläre, was sich bei einer Verdopplung der Gesamtzahl an der langfristigen prozentualen Verteilung ändert.
+0414|I|2|Ablauf mündlich erklären|Decke bei deiner Lösung vom Dienstag den Code ab. Erkläre die Verzweigungen anhand des Struktogramms, ergänze einen neuen Testfall und kontrolliere das Ergebnis mit dem Programm.
+0415|M|3|Intervalle im Vergleich|Beschreibe für 200 Versuche den Unterschied zwischen unbekanntem Anteil und zufälliger Trefferzahl. Erstelle zu jedem Intervall eine passende Frage. Prüfe mit den Lösungen vom 23.03. und 14.04.
+0416|M|1|Ableiten und integrieren|Bestimme zu f(x)=3x²−6x auf [0,3] die Extremstellen und das bestimmte Integral. Erkläre, warum das Integral null sein kann, obwohl zwei Flächenstücke sichtbar sind. Berechne auch deren Gesamtinhalt.
+0419|M|2|Matrix oder Vektor?|Nimm aus dem Vorabi je eine Aufgabe zu Kundenwanderung und zu Vektoren. Erkläre die Rolle der Dimensionen und führe jeweils den ersten Rechenschritt ohne Hilfe aus.
+0420|M|0|Lücken vor der Prüfung|Wähle aus Analysis, Matrizen oder Vektoren und Stochastik je einen Fehler aus den letzten Wochen. Löse den schwierigsten neu. Halte die anderen beiden als Kurzfragen für das Training ohne Hilfsmittel fest.
+0422|M|3|Verteilungen abfragen|Formuliere je ein Beispiel für bedingte Wahrscheinlichkeit, Binomial- und Normalverteilung. Begründe die Modellwahl und rechne zu einem Beispiel zwei verschiedene Randwahrscheinlichkeiten aus.
+0423|I|0|Code unter Zeitdruck prüfen|Programmiere den fehleranfälligsten Teil der gestrigen Generalprobe erneut. Lies den Code laut Zeile für Zeile, teste eine leere Eingabe und kontrolliere einen Grenzwert.
+0427|V|3|Haushalt und Klima|Entwirf eine zweiminütige Antwort zur Finanzierung von Klimaschutz im Abschwung. Verbinde externe Kosten, Konjunktur und Kreditaufnahme. Nimm die Antwort auf und verbessere eine ungenaue Aussage.
+0429|V|4|Geldpolitik im Gespräch|Lass dir eine Frage zur Geldpolitik stellen. Erkläre die Wirkung auf Preise und Beschäftigung in drei Minuten. Greife anschließend eine offene Frage aus deinem Zwischenstand vom 20.04. auf.
+0503|V|5|Importpreise erklären|Erkläre einem Handelspartner, wie eine Euro-Abwertung einen Dollarimport beeinflusst. Verknüpfe Importpreise und Inflation und begründe, welche Rolle die EZB dabei spielen kann.
+`.trim().split('\n')
+
+// Ab diesen Tagen gibt es pro Fach ausschließlich Wiederholung und Prüfungstraining.
+const reviewFrom={BRC:'2027-03-20',BIN:'2027-04-12',Mathe:'2027-04-21',VWL:'2027-05-05'}
+const timed=new Set([
+ 'Probeklausur LG 6','Klausurtraining Handel','Vorabi-Generalprobe','Alte ZA-Aufgabe I',
+ 'Alte ZA-Aufgabe II','Marketing unter Zeitdruck','Investition im Fall','Beschaffung im Fall',
+ 'Generalprobe BRC','BIN-Probeklausur','BIN-Generalprobe','Ohne Hilfsmittel',
+ 'Teil-B-Generalprobe','Mündliche Simulation I','Mündliche Simulation II'
+])
+// Zeitvorgaben aus den Arbeitsaufträgen. Die Phasen laufen ohne Unterbrechung.
+const examSteps={
+ 'Generalprobe BRC':[['Klausur',130],['Korrektur',20]],
+ 'BIN-Generalprobe':[['Modell und EVA',15],['Implementierung',35],['Tests',15],['Korrektur',10]],
+ 'Probeklausur LG 6':[['Kennzahlen',25],['BSC',25],['Gesamturteil',15],['Korrektur',10]],
+ 'Mündliche Simulation I':[['Vorbereitung',20],['Vortrag',10],['Rückfragen',15],['Auswertung',10]],
+ 'Marketing unter Zeitdruck':[['Analyse',20],['Ziel und Strategie',30],['Produkt und Marke',30],['Kontrolle',20]]
+}
+const refreshers=new Set([
+ 'Hauptversammlung','BSC prüfen','LG 6 wiederholen','Wechselkurs-Check','Vorabi auswerten',
+ 'Kennzahlen im Vergleich','PHP-Fehlersuche','Formulare kombinieren','Wohlstand im Gespräch',
+ 'Algorithmen lesen','Client und Server','Staatsfinanzen erklären'
+])
+const newExercises=new Set([
+ '0128','0208','0218','0225','0226','0302','0305','0310','0315','0319','0324','0405','0409'
+])
+function buildPlan(){
+ const tasks=originalPlan()
+ const byDay=new Map()
+ for(const t of tasks){
+  const morning=new Date(t.date+'T12:00').getDay()===6 ||
+    (t.date>='2026-12-23'&&t.date<='2027-01-09') || t.date>='2027-03-19'
+  const first=byDay.get(t.date)
+  t.start=morning?(first?'14:30':'10:00'):(first?'18:00':'16:30')
+  if(timed.has(t.topic))t.mode='Prüfungstraining'
+  else{
+   t.mode=t.date>=reviewFrom[t.subject]||refreshers.has(t.topic)?'Wiederholung':'Übung'
+   // Auf volle Runden aufteilen und dabei um höchstens fünf Minuten kürzen.
+   if(t.minutes>25)t.minutes=Math.ceil((t.minutes-5)/25)*25
+   if(t.topic==='Letzter BRC-Mix')t.notes+=' Erkläre in den letzten zehn Minuten deine schwierigste Entscheidung ohne Vorlage.'
+  }
+  if(!first)byDay.set(t.date,t)
+ }
+ for(const row of practice){
+  const [day,resource,area,topic,notes]=row.split('|')
+  const date=planDate(day),first=byDay.get(date)
+  const start=first.start==='10:00'?'14:30':first.minutes>60?'18:30':'18:00'
+  tasks.push({subject:materials[resource][0],date,resource,area:Number(area),topic,notes,start,
+   minutes:25,done:false,mode:newExercises.has(day)?'Übung':'Wiederholung'})
+ }
+ return tasks.sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))
+}
+
+// Die Fokuszeit zählt für die Statistik. Die Uhrzeit enthält auch die Pausen.
+function sessionParts(t){
+ if(t.mode==='Prüfungstraining'){
+  const steps=Object.hasOwn(examSteps,t.topic)?examSteps[t.topic]:null
+  if(steps&&steps.reduce((n,[,minutes])=>n+minutes,0)===t.minutes){
+   return steps.map(([label,minutes])=>({label,minutes}))
+  }
+  return [{label:'Prüfungstraining',minutes:t.minutes}]
+ }
+ if(!t.mode)return [{label:'Fokus',minutes:t.minutes}]
+ const parts=[]
+ for(let i=0,remaining=t.minutes;remaining>0;i++,remaining-=25){
+  if(i)parts.push({label:'Pause',minutes:i%4===0?25:5})
+  parts.push({label:'Fokus',minutes:Math.min(25,remaining)})
+ }
+ if(t.minutes%100===0)parts.push({label:'Pause',minutes:25})
+ return parts
+}
+function breakMinutes(t){
+ return sessionParts(t).reduce((total,part)=>total+(part.label==='Pause'?part.minutes:0),0)
+}
+
+// Eine alte Tagesbelegung nur als Ganzes ersetzen. So bekommen bearbeitete
+// Einträge, gelöschte Aufgaben und eigene Termine keine neuen Nachbarn.
+function synchronizePlan(saved,pages,upgrade,today){
+ const occupied=new Set(saved.map(t=>t.date))
+ const reserved=day=>pages[day]?.buffer||Object.entries(pages[day]||{}).some(
+  ([k,v])=>/^h\d\d$/.test(k)&&v.trim())
+ const proposed=buildPlan()
+ if(!upgrade)return [...saved,...proposed.filter(t=>!occupied.has(t.date)&&!reserved(t.date))]
+ const original=originalPlan()
+ const replace=new Set()
+ for(const day of occupied){
+  if(day<today||reserved(day))continue
+  const old=original.filter(t=>t.date===day)
+  const entries=saved.filter(t=>t.date===day)
+  if(old.length===entries.length&&!entries.some(t=>Object.hasOwn(t,"mode"))&&old.every(task=>entries.some(entry=>
+    Object.keys(task).every(k=>task[k]===entry[k]))))replace.add(day)
+ }
+ return [...saved.filter(t=>!replace.has(t.date)),...proposed.filter(t=>replace.has(t.date))]
 }

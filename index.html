@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="mark.svg"><meta name="theme-color" content="#f7f8fc"><script>if(localStorage.getItem('lernpfad-theme')==='dark')document.documentElement.dataset.theme='dark'</script><title>Lernpfad · Abitur 2027</title><link rel="stylesheet" href="style.css?v=4"><script defer src="plan.js?v=4"></script><script defer src="app.js?v=4"></script></head>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="mark.svg"><meta name="theme-color" content="#f7f8fc"><script>if(localStorage.getItem('lernpfad-theme')==='dark')document.documentElement.dataset.theme='dark'</script><title>Lernpfad · Abitur 2027</title><link rel="stylesheet" href="style.css?v=5"><script defer src="plan.js?v=5"></script><script defer src="app.js?v=5"></script></head>
 <body>
 <header><div class="wrap">
 <button id="brand" aria-label="Lernpfad – Übersicht"><img src="mark.svg" alt="" width="40" height="36">Lernpfad</button>
@@ -22,19 +22,23 @@
 <footer></footer>
 <dialog id="references" aria-label="Planung und Quellen"><div class="row"><h2>Planung & Quellen</h2><button class="close" aria-label="Schließen"></button></div>
 <p>Der Plan ist ein Vorschlag vom 21. Dezember 2026 bis zum 18. Mai 2027. Die Zeiten sind frei verschiebbar. Erledigte Einheiten zählen mit ihrer geplanten Dauer. Fortschritt und Notizen bleiben in diesem Browser.</p>
+<h3>Dein Lernrhythmus</h3>
+<p>Nach dem <a href="https://studyflix.de/studientipps/wie-erstellt-man-einen-lernplan-fuers-abitur-9151/video" target="_blank" rel="noopener">Studyflix-Video zum Abi-Lernplan</a> wechseln sich die Fächer an den meisten Tagen ab. BRC und Mathe bekommen mehr Zeit. An Schultagen geht es ab 16:30 Uhr los, an freien Lerntagen meist um 10 Uhr. Die zweite Einheit vertieft häufig ein früheres Thema.</p>
+<p>Der Timer wechselt nach 25 Minuten Fokus zu 5 Minuten Pause. Nach vier Runden sind es 25 Minuten Pause. Prüfungsaufgaben bearbeitest du unter Zeitdruck am Stück. Die Statistik zählt nur die Lernzeit. Puffertage kannst du zum Nachholen nutzen oder ganz freilassen.</p>
+<p>In den letzten zwei Wochen vor jeder Prüfung übst du mit bekannten Themen, alten Aufgaben und deiner Fehlerliste. Bei VWL ist der Beginn des mündlichen Zeitraums der Bezugspunkt.</p>
 <h3>BRC und VWL</h3><p>Die drei BRC- und fünf VWL-Schwerpunkte stammen aus den beiden schulischen Planungen zur Abiturvorbereitung 2027. Die Buchseiten beziehen sich auf die dort genannten Bände. Für Themen außerhalb der Lernseiten nutze bitte die zugehörigen Unterrichtsmaterialien.</p>
 <h3>Mathematik</h3><p>Die Aufgaben orientieren sich am <a href="https://cuvo.nibis.de/index.php?p=download&amp;upload=208" target="_blank" rel="noopener">Kerncurriculum Mathematik</a>, Abschnitt 3.3.2.2, BG Wirtschaft auf erhöhtem Niveau, sowie am Mathe-Vorabi. Ergänzend gibt es die <a href="https://www.iqb.hu-berlin.de/media/documents/M_Inhaltliche_Vereinbarungen_zur_Gestaltung_der_Aufgaben.pdf" target="_blank" rel="noopener">inhaltlichen Vereinbarungen des IQB</a> zum Aufgabenpool.</p>
 <h3>Berufliche Informatik</h3><p>Grundlage sind deine Lernseiten und die <a href="https://schafermax809-arch.github.io/informatik-php/material/klausurinhalte.pdf" target="_blank" rel="noopener">schulische Klausurübersicht zu PHP</a>. Die Eingrenzung für 2027 ist für BIN und Mathe noch mit dem Kurs abzugleichen.</p>
 <h3>Termine</h3><p>Der <a href="https://www.mk.niedersachsen.de/download/99040/Abiturtermine_2027.pdf" target="_blank" rel="noopener">Terminplan des Landes Niedersachsen</a> bestätigt BRC, Englisch und Mathe. Der 26.04. für BIN stammt aus deiner Angabe. Der 21.04. ist der schriftliche VWL-Termin und hier ein Lernziel. Für P5 gilt der mündliche Zeitraum 19.05.–07.06.2027.</p>
 <label>Dein mündlicher VWL-Termin<input type="date" id="oral" min="2027-05-19" max="2027-06-07"></label>
 <button class="primary" id="saveOral">Übernehmen</button></dialog>
-<dialog id="lesson" aria-labelledby="lessonTitle"><div class="row"><span id="lessonLabel"></span><button class="close" aria-label="Schließen"></button></div><h2 id="lessonTitle"></h2><button id="lessonMeta" title="Tagesplan öffnen"></button><p id="lessonTask"></p><div id="lessonLinks"></div><div class="row"><button id="modify">Bearbeiten</button><button id="toggleDone" class="primary"></button></div></dialog>
+<dialog id="lesson" aria-labelledby="lessonTitle"><div class="row"><span id="lessonLabel"></span><button class="close" aria-label="Schließen"></button></div><h2 id="lessonTitle"></h2><button id="lessonMeta" title="Tagesplan öffnen"></button><p id="lessonTask"></p><div id="rhythm"></div><div id="lessonLinks"></div><div class="row"><button id="modify">Bearbeiten</button><button id="toggleDone" class="primary"></button></div></dialog>
 </main>
 <dialog id="edit" aria-labelledby="formTitle"><form id="form"><div class="row"><h2 id="formTitle"></h2><button class="close" type="button" aria-label="Schließen"></button></div>
 <label>Fach<input name="subject" required maxlength="45" list="subjects" placeholder="z. B. Mathematik"></label><datalist id="subjects"></datalist>
 <label>Thema<input name="topic" required maxlength="100" placeholder="Was möchtest du lernen?"></label>
-<div class="fields"><label>Datum<input name="date" type="date" required></label><label>Dauer in Minuten<input type="number" min="1" max="1440" name="minutes" required></label></div>
-<label>Beginn<input type="time" name="start"></label><label>Aufgaben und Notizen<textarea name="notes" rows="3" maxlength="4000"></textarea></label>
+<div class="fields"><label>Datum<input name="date" type="date" required></label><label>Lernzeit in Minuten<input type="number" min="1" max="1440" name="minutes" required></label></div>
+<label>Beginn<input type="time" name="start"></label><label class="cycleChoice"><input name="rounds" type="checkbox" checked> In 25-Minuten-Runden lernen</label><label>Aufgaben und Notizen<textarea name="notes" rows="3" maxlength="4000"></textarea></label>
 <div class="row"><button type="button" id="remove">Löschen</button><button class="primary">Speichern</button></div></form></dialog>
-<dialog id="timer" aria-label="Fokus-Timer"><div class="row"><h2>Fokus-Timer</h2><button class="close" aria-label="Schließen"></button></div><p id="target"></p><output></output><div class="row"><button id="reset">Zurücksetzen</button><button id="start" class="primary"></button></div></dialog>
+<dialog id="timer" aria-label="Fokus-Timer"><div class="row"><h2>Fokus-Timer</h2><button class="close" aria-label="Schließen"></button></div><p id="target"></p><div id="step" aria-live="polite"></div><output aria-live="off"></output><p id="afterStep"></p><div class="row"><button id="reset">Zurücksetzen</button><button id="start" class="primary"></button></div></dialog>
 </body></html>

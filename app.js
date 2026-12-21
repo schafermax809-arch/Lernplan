@@ -42,13 +42,17 @@ const initialized=localStorage.getItem('abi-2027-initialized')
 const pages=JSON.parse(localStorage.getItem('lernpfad-days')??'{}')
 const persist=()=>localStorage.setItem('lernpfad-days',JSON.stringify(pages))
 let data=JSON.parse(localStorage.getItem(storage)??'[]').filter(t=>!t.demo)
-if(!initialized){
- const customDates=new Set(data.map(t=>t.date))
- for(const date of buffers)if(!customDates.has(date)&&!pages[date])pages[date]={buffer:true}
- data.push(...buildPlan())
- persist()
+const planVersion='abi-2027-studyflix-1'
+if(!initialized||!localStorage.getItem(planVersion)){
+ if(!initialized){
+  const customDates=new Set(data.map(t=>t.date))
+  for(const date of buffers)if(!customDates.has(date)&&!pages[date])pages[date]={buffer:true}
+  persist()
+ }
+ data=synchronizePlan(data,pages,!!initialized,todayKey)
  localStorage.setItem(storage,JSON.stringify(data))
  localStorage.setItem('abi-2027-initialized','yes')
+ localStorage.setItem(planVersion,'yes')
 }
 const exams=[
  ['P1','BRC','2027-04-08'],
@@ -118,9 +122,18 @@ function render(){
  btn.className='day'+(chosen?' selected':'')
  btn.setAttribute('aria-pressed',chosen)
  const tasks=list.filter(t=>t.date===key(d))
- if([...exams,...events].some(e=>e[2]===key(d)))btn.classList.add('important')
- btn.setAttribute('aria-label',format(d,{dateStyle:'full'})+', '+tasks.length+' Einheiten')
- btn.innerHTML=format(d,{weekday:'short'}).slice(0,2)+`<b>${d.getDate()}</b><span class="dots">${tasks.slice(0,4).map(t=>'<i '+style(t.subject)+'></i>').join('')}</span>`
+ const event=[...exams,...events].find(e=>e[2]===key(d))
+ if(event)btn.classList.add('important')
+ const tag=event?eventName(event):pages[key(d)]?.buffer?'Puffer':''
+ const description=tasks.map(t=>t.subject+' · '+t.topic)
+ btn.setAttribute('aria-label',[format(d,{dateStyle:'full'}),tag,...description].filter(Boolean).join(', '))
+ btn.title=[tag,...description].filter(Boolean).join(' • ')
+ btn.innerHTML=format(d,{weekday:'short'}).slice(0,2)+`<b>${d.getDate()}</b>
+ <span class="dots">${tasks.slice(0,4).map(t=>'<i '+style(t.subject)+'></i>').join('')}</span>
+ <span class="agenda">${tag?'<em>'+tag+'</em>':''}
+ ${tasks.slice(0,2).map(t=>'<em '+style(t.subject)+'>'+escapeText(t.subject)+'</em>').join('')}
+ ${tasks.length>2?'<small>+'+(tasks.length-2)+'</small>':''}
+ ${!tag&&!tasks.length?'<small>Frei</small>':''}</span>`
  btn.onclick=()=>select(d)
  $('#days').append(btn)
  }
@@ -133,7 +146,7 @@ function render(){
    current.forEach(t=>content.append(card(t)))
  }
  if(tab===2&&list.length)weeklyStats(content,list,days)
- if(!(tab?list:current).length)content.insertAdjacentHTML('beforeend',`<div class="summary">Für diese${tab?' Woche':'n Tag'} sind noch keine Lerneinheiten geplant.</div>`)
+ if(!(tab?list:current).length&&(tab||!dayLabels(key(selected))))content.insertAdjacentHTML('beforeend',`<div class="summary">Für diese${tab?' Woche':'n Tag'} sind noch keine Lerneinheiten geplant.</div>`)
 
 }
 function weeklyStats(content,list,days){
@@ -181,10 +194,18 @@ function relativeDate(d){
  if(d===key(shift(dateOf(todayKey),1)))return 'Morgen'
  return format(dateOf(d),{weekday:'short',day:'numeric',month:'short'})
 }
+function clockAt(start,offset){
+ const [h,m]=start.split(':').map(Number)
+ const total=h*60+m+offset
+ return [Math.floor(total/60)%24,total%60].map(n=>String(n).padStart(2,'0')).join(':')
+}
+function timeRange(t){
+ return t.start&&t.mode?t.start+'–'+clockAt(t.start,t.minutes+breakMinutes(t)):t.start
+}
 function card(t,includeDate=false){
  const el=document.createElement('article')
  if(t.done)el.className='done'
- const label=[includeDate?relativeDate(t.date):'',t.start].filter(Boolean).join(' · ')
+ const label=[includeDate?relativeDate(t.date):'',timeRange(t)].filter(Boolean).join(' · ')
  el.innerHTML=`<button class="box" title="${t.done?'Wieder öffnen':'Abhaken'}" aria-label="${escapeText(t.topic)} erledigt" aria-pressed="${!!t.done}">${icon('check')}</button>
  <button class="details" ${style(t.subject)}>
    <span class="taskline"><strong>${escapeText(t.topic)}</strong><span class="badge">${escapeText(t.subject)}</span></span>
@@ -207,7 +228,8 @@ function openEdit(t,start=""){
  $('#remove').style.visibility=t?'visible':'hidden'
  $('#subjects').replaceChildren(...Array.from(new Set([...exams.map(e=>e[1]),...data.map(t=>t.subject)]),s=>new Option(s,s)))
  form.reset()
- for(const [k,v] of Object.entries(t??{date:key(selected),minutes:45,start}))if(form.elements.namedItem(k))form.elements.namedItem(k).value=v
+ form.elements.rounds.checked=!t||!!t.mode&&t.mode!=='Prüfungstraining'
+ for(const [k,v] of Object.entries(t??{date:key(selected),minutes:50,start}))if(form.elements.namedItem(k))form.elements.namedItem(k).value=v
  $('#edit').showModal()
 }
 $('#add').onclick=()=>openEdit()
@@ -219,6 +241,9 @@ form.onsubmit=e=>{
  if(!values[k]){form.elements[k].value='';form.reportValidity();return}
  }
  values.minutes=Number(values.minutes)
+ values.mode=values.rounds?(editing?.mode==='Wiederholung'?'Wiederholung':'Übung')
+   :(editing?.mode==='Prüfungstraining'?'Prüfungstraining':'')
+ delete values.rounds
  if(editing){
   if(editing.subject!==values.subject){delete editing.resource;delete editing.area}
   Object.assign(editing,values)
@@ -233,27 +258,63 @@ $('#remove').onclick=()=>{
  if(confirm('Diese Einheit löschen?')){data=data.filter(t=>t!==editing);$('#edit').close();save()}
 }
 document.querySelectorAll('.close').forEach(b=>{b.innerHTML=icon('x');b.onclick=()=>b.closest('dialog').close()})
-let duration=1500,left=1500,end=0
+let sequence=[{label:'Fokus',minutes:25}],step=0,left=25*60,end=0
+let timerTopic=''
+const seconds=()=>sequence[step].minutes*60
+const inProgress=()=>Boolean(end||left>0&&(step>0||left!==seconds()))
+function describeStep(){
+ const current=sequence[step],next=sequence[step+1]
+ $('#step').textContent=left?current.label+(sequence.length>1?' · '+(step+1)+' von '+sequence.length:''):'Geschafft!'
+ $('#target').textContent=timerTopic
+ $('#afterStep').textContent=!left?(current.label==='Pause'?'Deine Pause ist vorbei.':'Zeit für eine Pause.'):next?
+   'Danach '+time(next.minutes)+' '+next.label:current.label==='Pause'?'Danach endet die Einheit.':'Letzter Abschnitt'
+ $('#timer').classList.toggle('rest',current.label==='Pause'&&left>0)
+}
 function tick(){
- if(end){left=Math.max(0,Math.ceil((end-Date.now())/1000));if(!left){end=0;$('#target').textContent='Geschafft! Zeit für eine Pause.'}}
+ if(end){
+  const now=Date.now()
+  // Auch nach einem inaktiven Tab die tatsächliche Uhrzeit beibehalten.
+  while(end&&now>=end){
+   if(step+1<sequence.length){
+    step++
+    left=seconds()
+    end+=left*1000
+   }else{left=0;end=0}
+   describeStep()
+  }
+  if(end)left=Math.ceil((end-now)/1000)
+ }
  const stamp=[Math.floor(left/60),left%60].map(n=>String(n).padStart(2,'0')).join(':')
  $('output').textContent=stamp
- $('#focusBtn').innerHTML=icon('timer')+(end||left!==duration?stamp:'Fokus-Timer')
- $('#start').innerHTML=end?icon('pause')+'Pause':icon('play')+'Start'
+ $('#focusBtn').innerHTML=icon('timer')+(inProgress()?(sequence[step].label==='Pause'?'Pause ':'')+stamp:'Fokus-Timer')
+ $('#start').innerHTML=end?icon('pause')+'Anhalten':icon('play')+(inProgress()?'Weiter':'Start')
+}
+function resetTimer(){
+ end=step=0
+ left=seconds()
+ describeStep()
+ tick()
 }
 function launch(t){
- if((end||left!==duration&&left)&&!confirm('Aktuellen Timer ersetzen?'))return
- duration=left=t.minutes*60
+ if(inProgress()&&!confirm('Aktuellen Timer ersetzen?'))return false
+ timerTopic=t.topic
+ sequence=sessionParts(t)
+ resetTimer()
  end=Date.now()+left*1000
- $('#target').textContent=t.topic
  tick()
  $('#timer').showModal()
+ return true
 }
 $('#focusBtn').onclick=()=>$('#timer').showModal()
-$('#start').onclick=()=>{if(!left){left=duration;$('#target').textContent=''}end=end?0:Date.now()+left*1000;tick()}
-$('#reset').onclick=()=>{end=0;left=duration;$('#target').textContent='';tick()}
+$('#start').onclick=()=>{
+ if(!left)resetTimer()
+ if(end){tick();end=0}
+ else end=Date.now()+left*1000
+ tick()
+}
+$('#reset').onclick=resetTimer
 setInterval(()=>{if(end)tick()},500)
-tick()
+resetTimer()
 
 function navigate(n){
  const d=shift(selected,n)
@@ -326,7 +387,7 @@ function daily(day){
  $('#return').onclick=()=>{tab=3;render()}
  const fields=(prefix,todo=false)=>[1,2,3].map(i=>`<div class="entry">${todo?'<input type="checkbox" aria-label="Aufgabe '+i+' erledigt" data-id="done'+i+'">':''}<input data-id="${prefix+i}" aria-label="${prefix+' '+i}" placeholder="${prefix+' '+i}"></div>`).join('')
  sheet.innerHTML=`
- <div id="dayhead"><h2>${tasks.length} ${tasks.length===1?'Einheit':'Einheiten'} · ${time(sum(tasks))}</h2><label><input type="checkbox" data-id="buffer"> Puffertag</label><button class="primary" id="create">+ Einheit</button></div>
+ <div id="dayhead"><h2>${tasks.length} ${tasks.length===1?'Einheit':'Einheiten'} · ${time(sum(tasks))} Lernzeit</h2><label><input type="checkbox" data-id="buffer"> Puffertag</label><button class="primary" id="create">+ Einheit</button></div>
  <div id="dayLabels">${dayLabels(day)}</div><div class="paper"><section><h3>${icon('clock')} Zeitplan</h3><div id="schedule"></div></section>
  <section><h3>${icon("flag")}Top-Prioritäten</h3>${fields('Priorität')}<h3>${icon("notebook-pen")}Notizen</h3><textarea data-id="notes" aria-label="Notizen"></textarea></section>
  <section><h3>${icon("droplet")}Trinkmenge</h3><div id="water"></div><h3>${icon("list-checks")}Persönliche To-dos</h3>${fields('Aufgabe',true)}</section></div>`
@@ -352,7 +413,11 @@ function daily(day){
  $('#sheet').querySelectorAll('[data-id]').forEach(el=>{
  const prop=el.type==='checkbox'?'checked':'value'
  el[prop]=state[el.dataset.id]??(prop==='checked'?false:'')
- el.oninput=()=>{state[el.dataset.id]=el[prop];persist()}
+ el.oninput=()=>{
+  state[el.dataset.id]=el[prop]
+  persist()
+  if(el.dataset.id==='buffer')$('#dayLabels').innerHTML=dayLabels(day)
+ }
  })
  function water(){
  $('#water').replaceChildren()
@@ -384,7 +449,7 @@ $('#saveOral').onclick=()=>{
 function dayLabels(day){
  const labels=[...exams,...events].filter(e=>e[2]===day).map(e=>
    `<em ${style(e[1])}>${eventName(e)}${e[0]==='P5'&&oralPending()?' für VWL bis 07.06. · Datum offen':e[3]?' · '+e[3]:''}</em>`)
- if(pages[day]?.buffer&&tab!==4)labels.push('<em>Puffertag</em>')
+ if(pages[day]?.buffer)labels.push('<em>Puffertag · Zeit zum Nachholen oder Ausruhen</em>')
  return labels.length?'<div class="labels">'+labels.join('')+'</div>':''
 }
 function link(id,short=false,chapter=""){
@@ -397,14 +462,30 @@ function resourceLink(t,short=false){
  const route=t.resource && Object.hasOwn(chapters,t.topic)?chapters[t.topic]:''
  return id?link(id,short,route):''
 }
+function showRhythm(t){
+ const parts=sessionParts(t)
+ let offset=0
+ const steps=parts.map(part=>{
+  const stamp=t.start?clockAt(t.start,offset):'+'+offset+' Min.'
+  offset+=part.minutes
+  return '<li class="'+(part.label==='Pause'?'rest':'')+'"><time>'+stamp+'</time>'+part.label+'<b>'+part.minutes+' Min.</b></li>'
+ })
+ const extra=breakMinutes(t)
+ $('#rhythm').innerHTML=`<div class="row"><h3>Ablauf</h3>
+ <button class="muted" id="runLesson">${icon('play')} Timer starten</button></div>
+ <ol>${steps.join('')}</ol>
+ ${extra?'<small>'+time(t.minutes)+' Lernzeit + '+time(extra)+' Pause</small>':''}`
+ $('#runLesson').onclick=()=>{if(launch(t))$('#lesson').close()}
+}
 function showLesson(t){
  const modal=$('#lesson')
  const area=areas[canonical(t.subject)]?.[t.area]
- $('#lessonLabel').textContent=[t.subject,area].filter(Boolean).join(' · ')
+ $('#lessonLabel').textContent=[...new Set([t.subject,area,t.mode].filter(Boolean))].join(' · ')
  $('#lessonTitle').textContent=t.topic
- $('#lessonMeta').textContent=[format(dateOf(t.date),{weekday:'short',day:'numeric',month:'short',year:'numeric'}),t.start,time(t.minutes)].filter(Boolean).join(' · ')
+ $('#lessonMeta').textContent=[format(dateOf(t.date),{weekday:'short',day:'numeric',month:'short',year:'numeric'}),timeRange(t),time(t.minutes)].filter(Boolean).join(' · ')
  $('#lessonMeta').insertAdjacentHTML('beforeend',icon('calendar-days'))
  $('#lessonMeta').onclick=()=>{modal.close();go(4,dateOf(t.date))}
+ showRhythm(t)
  $('#lessonTask').textContent=t.notes||'Noch keine Notizen.'
  const ids=linksFor(canonical(t.subject))
  const supporting=t.resource==='V'&&t.area!==4
@@ -502,6 +583,7 @@ function library(){
  <div class="course" ${style(subject)}>
  <div><h2>${escapeText(Object.hasOwn(subjectNames,subject)?subjectNames[subject]:subject)}</h2>
  <p>${done} von ${tasks.length} erledigt · ${time(sum(tasks))} geplant</p>
+ ${Object.hasOwn(reviewFrom,subject)?'<p>Endspurt ab '+human(reviewFrom[subject])+' · Wiederholen und Prüfungen üben</p>':''}
  ${bar(tasks.length?Math.round(done*100/tasks.length):0)}
  <p>${({BIN:'Übungsplan aus deinen Kursmaterialien · Abiturumfang noch abgleichen',Mathe:'Kerncurriculum BG Wirtschaft eA · Jahrgangshinweise noch abgleichen',BRC:'Schulplan 2027 · drei Schwerpunkte und Rechengrundlagen',VWL:'Schulplan 2027 · fünf Schwerpunkte und mündliche Übungen'})[subject]||''}</p></div>
  <div class="linkList">${linksFor(subject).map(id=>link(id)).join('')}</div></div>

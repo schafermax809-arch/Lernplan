@@ -557,3 +557,36 @@ output{font-size:66px;font-weight:800;letter-spacing:-.055em;font-variant-numeri
  #hero{padding-bottom:32vw}
  #lessonMeta{font-size:13px}
 }
+
+/* Fächerwechsel und Fokuszeiten */
+.agenda{display:none}
+@media(min-width:740px){
+ .day{justify-content:start;padding:13px 6px}
+ .agenda{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:3px}
+ .agenda em{color:var(--color,var(--secondary));background:var(--light,var(--soft));font-size:11px;padding:3px 6px}
+ .agenda small{padding:3px;opacity:.85}
+ .day.selected .agenda em{color:white;background:#ffffff2e}
+ .day .dots{display:none}
+}
+#rhythm{margin:0 0 20px}
+#rhythm ol{padding:0;list-style:none;margin:5px 0}
+#rhythm li{display:flex;align-items:center;padding:7px 10px;gap:16px;font-weight:650;font-size:13px}
+#rhythm time{min-width:52px;font-weight:750;color:var(--muted);font-variant-numeric:tabular-nums}
+#rhythm b{margin-left:auto}
+#rhythm .rest{background:var(--lavender);color:var(--violet);border-radius:8px}
+#rhythm small{display:block;color:var(--muted);margin:8px 10px}
+#runLesson{padding:8px}
+#runLesson .icon{width:16px;height:16px}
+#target{font-size:16px;font-weight:750;color:var(--ink);margin:20px auto 10px}
+#step,#afterStep{text-align:center;font-size:14px;color:var(--secondary)}
+#step{font-weight:750}
+#afterStep{margin:4px auto 24px}
+#timer output{margin:0 auto}
+#timer.rest{--violet:#08725a}
+[data-theme=dark] #timer.rest{--violet:#73e0c3}
+@media(max-width:480px){
+ #rhythm li{gap:7px;font-size:12px;padding:6px}
+ #rhythm time{min-width:36px}
+ #lessonMeta{justify-content:start}
+ #dayhead{flex-wrap:wrap}
+}
