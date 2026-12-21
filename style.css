@@ -83,3 +83,105 @@ article{gap:10px;padding:14px 12px;display:grid;grid-template-columns:auto 1fr a
 h3{font-size:15px}#range{margin:0;font-size:15px}.week .row{gap:5px}#today{padding:8px}
 }
 @media(max-width:420px){#add{font-size:0;gap:0}#add:after{content:"Einheit";font-size:13px;margin-left:5px}nav .icon{display:none}}
+body:has(#planner:not([hidden])){background:white;color:#203121}
+header{margin-bottom:20px}
+.mast{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;margin-bottom:23px}
+.mast>div:nth-child(2){text-align:center}
+.mast h2{font:normal 60px Georgia,serif;letter-spacing:-2px}
+#subtitle,.paper h3,#calendar>div,#counts{font-size:13px;font-weight:600;letter-spacing:1px}
+#subtitle{text-transform:uppercase;letter-spacing:2px;color:#526355}
+#counts{display:grid;grid-template-columns:auto auto;gap:6px 24px;justify-content:start}
+.tools,#exams,#dayhead,.paper h3,#water,.entry,.actions{display:flex;align-items:center}
+.tools{justify-content:end;gap:3px}
+.tools button{padding:9px}
+#jump{width:auto;margin:0;padding:9px;font-weight:700;font-size:14px}
+#exams{gap:10px;margin-bottom:20px}
+#exams button,em{background:var(--light,#edf2ee);color:var(--color,#48634d)}
+#exams button{flex:1;padding:12px;white-space:nowrap;gap:7px}
+#exams span{margin-left:auto}
+#exams b{border-right:1px solid currentColor;padding-right:7px}
+#exams .chosen{outline:2px solid currentColor}
+#calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-bottom:1px solid #637067}
+#calendar>div{text-align:center;padding:6px 0 10px}
+#calendar button{border-radius:0;border:1px solid #637067;border-right:none;border-bottom:none;flex-direction:column;justify-content:start;align-items:stretch;min-height:clamp(86px,11vh,135px);padding:7px;gap:4px;position:relative}
+#calendar button:nth-child(7n){border-right:1px solid #637067}
+#calendar b{margin-left:auto;background:#f2f4f2;border-radius:3px;min-width:26px;padding:3px;font-size:13px}
+#calendar .outside{background:#f9faf9;color:#758078}
+#calendar .chosen,#calendar button:hover{background:#eef8f3;box-shadow:inset 0 0 0 2px var(--green)}
+#calendar .current b{background:var(--green);color:white}
+em{display:block;font:800 13px Manrope,sans-serif;padding:6px;border-radius:5px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.study{background:white;border-left:3px solid var(--color)}
+.actions{justify-content:center;gap:14px;margin:12px 0}
+#dayhead{gap:16px;border-bottom:1px solid #819087;margin-bottom:14px;padding-bottom:12px}
+#dayhead h2{margin-right:auto}
+#dayhead label{margin:0}
+input[type=checkbox]{display:inline;width:17px;height:17px;vertical-align:middle;accent-color:var(--green);margin:0}
+.paper{display:grid;grid-template-columns:46fr 30fr 21fr;gap:3%}
+.paper section{min-width:0}
+.paper h3{gap:9px;margin:14px 0}
+#schedule>div{display:flex;align-items:center;border-top:1px solid #aeb8af;min-height:36px}
+#schedule{border-bottom:1px solid #aeb8af}
+#schedule input,.entry input:not([type=checkbox]){border:none;background:none;margin:0;padding:6px;font-size:14px}
+#schedule button{padding:6px 10px;font-size:13px}
+#schedule article{padding:9px;gap:8px;margin:0}
+#schedule .tile,#schedule .edit{display:none}
+#schedule h3{margin:0;letter-spacing:0;font-weight:800;overflow-wrap:anywhere;display:block}
+#schedule .box{padding:0}
+.entry{background:#f3f4f3;margin-bottom:12px;padding:7px;gap:5px;min-height:46px}
+.entry input:checked+input{text-decoration:line-through}
+.paper textarea{border:0;border-radius:0;line-height:26px;background:radial-gradient(#c5d0c8 1px,transparent 1.3px) 0 0/26px 26px;height:350px;padding:0 6px}
+#water button{padding:4px;flex:1}
+#water svg{width:24px;fill:#e2e8e4}
+#water [aria-pressed=true] svg{fill:#4a9cc6}
+#examToday{min-height:290px;padding-top:24px}
+@media(max-width:930px){
+nav{gap:10px}
+#exams{flex-wrap:wrap;gap:5px}
+#exams button{font-size:12px;padding:9px 5px}
+.paper{grid-template-columns:1fr 1fr;gap:18px}
+.paper section:first-child{grid-row:span 2}
+#examToday{min-height:0;padding-top:12px}
+.paper textarea{height:170px}
+}
+@media(max-width:740px){
+.mast{grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.mast>div:nth-child(2){grid-column:span 2;grid-row:1}
+.mast h2{font-size:46px}
+#counts{font-size:11px;gap:2px 6px;letter-spacing:0}
+#jump{font-size:12px;padding:6px;width:132px}
+.tools button,#return{padding:5px}
+#calendar>div span,#calendar em span{display:none}
+#calendar button{padding:3px;min-height:66px}
+#calendar b{font-size:12px;min-width:20px}
+#calendar em{font-size:11px;padding:3px;text-align:center}
+#exams{margin-bottom:9px}
+#exams button{min-width:30%;gap:3px}
+#exams b{padding-right:3px}
+#dayhead{flex-wrap:wrap;justify-content:space-between;gap:8px}
+#dayhead h2{width:100%}
+.paper{display:flex;flex-direction:column;gap:0}
+}
+@media(max-width:500px){
+#exams button{min-width:43%;padding:8px}
+nav button{font-size:12px}
+}
+@page{size:A4 landscape;margin:10mm}
+@media print{
+header,footer,.actions,#create,#return,.tools button,.play,.edit{display:none}
+.wrap{width:100%}
+.mast h2{font-size:40px}
+#calendar button{min-height:82px}
+#schedule>div{min-height:28px}
+#schedule input{padding:2px}
+.paper{grid-template-columns:46fr 30fr 21fr;display:grid;gap:3%}
+.paper textarea{height:250px}
+*{print-color-adjust:exact}
+}
+@media print{
+ #planner{zoom:.88}
+ #schedule button{padding:2px 6px}
+ #schedule>div{min-height:26px}
+ .mast,#exams{margin-bottom:10px}
+ #examToday{min-height:180px}
+ #dayhead{margin-bottom:0}
+}

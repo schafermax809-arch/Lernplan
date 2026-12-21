@@ -1,11 +1,17 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lernpfad · Mein Lernplan</title><link rel="stylesheet" href="style.css"><script defer src="app.js"></script></head>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lernpfad · Mein Lernplan</title><link rel="stylesheet" href="style.css?v=2"><script defer src="app.js?v=2"></script></head>
 <body>
 <header><div class="wrap"><strong><svg width="39" height="35" viewBox="0 0 40 36" aria-hidden="true"><path fill="#00846c" d="M1 30 16 4q2-4 4 0l6 11 3-5 11 20H29L18 12 8 30Z"/><path fill="#55c499" d="m12 30 6-11 7 11Z"/></svg>Lernpfad</strong>
-<nav><button data-tab="0">Wochenplan</button><button data-tab="1">Fächer</button><button data-tab="2">Statistik</button></nav>
+<nav><button data-tab="3">Monat</button><button data-tab="4">Tag</button><button data-tab="0">Woche</button><button data-tab="1">Fächer</button><button data-tab="2">Statistik</button></nav>
 <button id="focusBtn" class="outline"></button></div></header>
 <main class="wrap">
 <div class="row"><h1>Mein Lernplan</h1><button class="primary" id="add">Einheit hinzufügen</button></div>
+<section id="planner">
+<div class="mast"><div id="counts"></div><div><h2>Lernplan</h2><div id="subtitle"></div></div><div class="tools"><button id="back" aria-label="Zurück"></button><input id="jump" aria-label="Datum wählen"><button id="forward" aria-label="Weiter"></button></div></div>
+<div id="exams"></div>
+<div id="sheet"></div>
+<div class="row actions"><button id="now">Heute</button><button id="print">Drucken</button></div>
+</section>
 <section id="hero"></section>
 <div class="row week"><div class="row"><button id="prev" aria-label="Vorige Woche"></button><button id="next" aria-label="Nächste Woche"></button><h2 id="range"></h2></div><button id="today" class="outline">Heute</button></div>
 <div id="days"></div><section id="content"></section>
@@ -15,7 +21,7 @@
 <label>Fach<input name="subject" required maxlength="45" list="subjects" placeholder="z. B. Mathematik"></label><datalist id="subjects"></datalist>
 <label>Thema<input name="topic" required maxlength="100" placeholder="Was möchtest du lernen?"></label>
 <div class="fields"><label>Datum<input name="date" type="date" required></label><label>Dauer in Minuten<input type="number" min="1" max="1440" name="minutes" required></label></div>
-<label>Aufgaben und Notizen<textarea name="notes" rows="3" maxlength="4000"></textarea></label>
+<label>Beginn<input type="time" name="start"></label><label>Aufgaben und Notizen<textarea name="notes" rows="3" maxlength="4000"></textarea></label>
 <div class="row"><button type="button" id="remove">Löschen</button><button class="primary">Speichern</button></div></form></dialog>
 <dialog id="timer"><div class="row"><h2>Fokus-Timer</h2><button class="close" aria-label="Schließen"></button></div><p id="target"></p><output></output><div class="row"><button id="reset">Zurücksetzen</button><button id="start" class="primary"></button></div></dialog>
 </body></html>

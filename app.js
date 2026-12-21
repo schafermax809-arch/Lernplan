@@ -10,32 +10,27 @@ const palette=[
  ['#6951c5','#ece6ff','calculator'],['#176db2','#dcedff','languages'],['#bd610e','#ffebce','landmark'],
  ['#247958','#daf3df','leaf'],['#aa4480','#ffe2f2','code-xml'],['#ab4b47','#ffe5de','book-open']]
 function color(s){
- const index=[/mathe/i,/engl|span|franz/i,/vwl|geschichte|brc/i,/bio/i,/informatik/i,/deutsch/i].findIndex(re=>re.test(s))
+ const index=[/mathe/i,/engl|span|franz/i,/geschichte|brc/i,/bio|vwl/i,/informatik/i,/deutsch/i].findIndex(re=>re.test(s))
  return palette[index<0?[...s].reduce((n,c)=>n+c.charCodeAt(0),0)%palette.length:index]
 }
 function style(s){const [a,b]=color(s);return `style="--color:${a};--light:${b}"`}
-let selected=new Date(),tab=0,editing
-const samples=[
- ['Mathematik','Ableitungsregeln anwenden',45,'Leite fünf Funktionen ab und prüfe die Ergebnisse.'],
- ['Englisch','Eine Rede analysieren',30,'Markiere drei Stilmittel und beschreibe ihre Wirkung.'],
- ['VWL','Geldpolitik der EZB',45,'Erkläre, wie eine Leitzinserhöhung die Nachfrage beeinflusst.'],
- ['Biologie','Stoffkreisläufe im Ökosystem',30,'Zeichne den Kohlenstoffkreislauf.'],
- ['Informatik','Schleifen in PHP',40,'Schreibe eine Schleife, die alle geraden Zahlen bis 20 ausgibt.'],
- ['Deutsch','Argumentation aufbauen',25,'Formuliere eine These mit Begründung und Beispiel.']]
-function example(){
- return Array.from({length:7},(_,i)=>{
- const offset=i-(selected.getDay()+6)%7
- return Array.from({length:offset===0?3:i===6?0:2},(_,j)=>{
- const [subject,topic,minutes,notes]=samples[(offset*2+j+12)%6]
- return {subject,topic,minutes,notes,date:key(shift(selected,offset)),demo:true,done:offset<0}
- })
- }).flat()
-}
+const exams=[
+ ['P1','BRC','2027-04-08'],
+ ['P2','Mathe','2027-05-05'],
+ ['P3','English','2027-04-30'],
+ ['P4','Informatik','2027-04-26'],
+ ['P5','VWL','2027-04-21',true]
+]
+const dateOf=str=>new Date(str+'T12:00')
+let selected=dateOf('2027-04-01'),tab=3,editing
 const storage='lernpfad-v1'
-let data=JSON.parse(localStorage.getItem(storage)??'null')??example()
+const dataBefore=JSON.parse(localStorage.getItem(storage)??'[]')
+let data=dataBefore.filter(t=>!t.demo)
+const pages=JSON.parse(localStorage.getItem('lernpfad-days')??'{}')
+const persist=()=>localStorage.setItem('lernpfad-days',JSON.stringify(pages))
 function save(){localStorage.setItem(storage,JSON.stringify(data));render()}
-document.querySelectorAll('nav button').forEach((el,i)=>{
- el.insertAdjacentHTML('afterbegin',icon(['calendar-days','book-open','chart-column'][i]))
+document.querySelectorAll('nav button').forEach(el=>{
+ const i=Number(el.dataset.tab)
  el.onclick=()=>{tab=i;render()}
 })
 $('#add').insertAdjacentHTML('afterbegin',icon('plus'))
@@ -47,7 +42,15 @@ $('#today').onclick=()=>select(new Date())
 function select(d){selected=d;render()}
 function bar(p){return `<div class="bar"><i style="width:${p}%"></i></div>`}
 function render(){
- document.querySelectorAll('nav button').forEach((b,i)=>{b.classList.toggle('active',tab===i);b.setAttribute('aria-pressed',tab===i)})
+ document.querySelectorAll('nav button').forEach(b=>{
+ const active=Number(b.dataset.tab)===tab
+ b.classList.toggle('active',active)
+ b.setAttribute('aria-pressed',active)
+ })
+ $('#planner').hidden=tab<3
+ for(const el of document.querySelectorAll('main>.row,#hero,#days,#content'))el.hidden=tab>=3
+ $('footer').textContent='Dein Plan wird in diesem Browser gespeichert.'
+ if(tab>=3)return planner()
  $('h1').textContent=['Mein Lernplan','Meine Fächer','Statistik'][tab]
  const start=shift(selected,-((selected.getDay()+6)%7))
  const days=Array.from({length:7},(_,i)=>shift(start,i))
@@ -90,10 +93,6 @@ function render(){
  }
  if(!(tab?list:current).length)content.insertAdjacentHTML('beforeend',`<div class="summary">Für diese${tab?' Woche':'n Tag'} sind noch keine Lerneinheiten geplant.</div>`)
  $('footer').textContent='Dein Fortschritt wird in diesem Browser gespeichert.'
- if(data.some(t=>t.demo)){
- $('footer').insertAdjacentHTML('beforeend','<button>Beispiele entfernen</button>')
- $('footer button').onclick=()=>{if(confirm('Alle unveränderten Beispiele entfernen?')){data=data.filter(t=>!t.demo);save()}}
- }
 }
 function card(t){
  const el=document.createElement('article')
@@ -111,13 +110,13 @@ function card(t){
  return el
 }
 const form=$('#form')
-function openEdit(t){
+function openEdit(t,start=""){
  editing=t
  $('#formTitle').textContent=t?'Einheit bearbeiten':'Neue Lerneinheit'
  $('#remove').style.visibility=t?'visible':'hidden'
- $('#subjects').replaceChildren(...Array.from(new Set(data.map(t=>t.subject)),s=>new Option(s,s)))
+ $('#subjects').replaceChildren(...Array.from(new Set([...exams.map(e=>e[1]),...data.map(t=>t.subject)]),s=>new Option(s,s)))
  form.reset()
- for(const [k,v] of Object.entries(t??{date:key(selected),minutes:30}))if(form.elements.namedItem(k))form.elements.namedItem(k).value=v
+ for(const [k,v] of Object.entries(t??{date:key(selected),minutes:45,start}))if(form.elements.namedItem(k))form.elements.namedItem(k).value=v
  $('#edit').showModal()
 }
 $('#add').onclick=()=>openEdit()
@@ -131,8 +130,8 @@ form.onsubmit=e=>{
  values.minutes=Number(values.minutes)
  if(editing)Object.assign(editing,values,{demo:false})
  else data.push(values)
- selected=new Date(values.date+'T12:00')
- tab=0
+ selected=dateOf(values.date)
+ tab=tab>=3?4:0
  $('#edit').close()
  save()
 }
@@ -161,4 +160,111 @@ $('#start').onclick=()=>{if(!left){left=duration;$('#target').textContent=''}end
 $('#reset').onclick=()=>{end=0;left=duration;$('#target').textContent='';tick()}
 setInterval(()=>{if(end)tick()},500)
 tick()
-save()
+render()
+
+function navigate(n){
+ const d=shift(selected,n)
+ if(tab===3)d.setFullYear(selected.getFullYear(),selected.getMonth()+n,1)
+ select(d)
+}
+$('#back').innerHTML=icon('chevron-left')
+$('#forward').innerHTML=icon('chevron-right')
+$('#back').onclick=()=>navigate(-1)
+$('#forward').onclick=()=>navigate(1)
+$('#now').onclick=()=>select(new Date())
+$('#print').onclick=()=>window.print()
+$('#jump').onchange=e=>{
+ if(e.target.value)select(dateOf(e.target.value+(tab===3?'-01':'')))
+}
+function planner(){
+ const day=key(selected),month=day.slice(0,7)
+ const isMonth=tab===3
+ $('#subtitle').textContent=isMonth?'Monatsübersicht':'Tagesübersicht'
+ $('#jump').type=isMonth?'month':'date'
+ $('#jump').value=isMonth?month:day
+ $('#exams').innerHTML=exams.map(([p,s,date,tentative])=>
+ `<button ${style(s)} class="${day===date?'chosen':''}"><b>${p}</b> ${s}<span>${date.slice(8)}.${date.slice(5,7)}.${tentative?' *':''}</span></button>`).join('')
+ $('#exams').querySelectorAll('button').forEach((el,i)=>el.onclick=()=>{
+ const d=dateOf(exams[i][2])
+ if(isMonth&&day===key(d))tab=4
+ select(d)
+ })
+ const sheet=$('#sheet')
+ if(isMonth){
+ const first=dateOf(month+'-01'),start=shift(first,-((first.getDay()+6)%7))
+ const length=new Date(first.getFullYear(),first.getMonth()+1,0).getDate()
+ const total=Math.ceil((length+(first.getDay()+6)%7)/7)*7
+ const inMonth=d=>d.startsWith(month)
+ const learned=new Set(data.filter(t=>inMonth(t.date)).map(t=>t.date))
+ for(const [k,v] of Object.entries(pages))if(inMonth(k)&&Object.keys(v).some(field=>/^h[0-9]/.test(field)&&v[field].trim()))learned.add(k)
+ $('#counts').innerHTML=`Prüfungen <b>${exams.filter(e=>inMonth(e[2])).length}</b>Lerntage <b>${learned.size}</b>Puffertage <b>${Object.keys(pages).filter(k=>inMonth(k)&&pages[k].buffer).length}</b>`
+ sheet.innerHTML='<div id="calendar"></div>'
+ const grid=$('#calendar')
+ for(const name of ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag']){
+ grid.insertAdjacentHTML('beforeend','<div>'+name.slice(0,2)+'<span>'+name.slice(2)+'</span></div>')
+ }
+ for(let i=0;i<total;i++){
+ const d=shift(start,i),k=key(d),btn=document.createElement('button')
+ const entries=data.filter(t=>t.date===k)
+ const labels=exams.filter(e=>e[2]===k).map(([p,s,,tent])=>`<em ${style(s)}>${p}<span> · ${s}</span>${tent?' *':''}</em>`)
+ if(pages[k]?.buffer)labels.push('<em>P<span>uffertag</span></em>')
+ for(const t of entries.slice(0,2))labels.push(`<em class="study" ${style(t.subject)}>${t.done?'✓ ':''}${escapeText(t.subject)}</em>`)
+ if(entries.length>2)labels.push('<small>+'+(entries.length-2)+'</small>')
+ if(pages[k]&&Object.entries(pages[k]).some(([a,v])=>a!=='buffer'&&v))labels.push('<small>•••</small>')
+ btn.className=(inMonth(k)?'':'outside ')+(k===day?'chosen ':'')+(k===key(new Date())?'current':'')
+ btn.innerHTML='<b>'+d.getDate()+'</b>'+labels.join('')
+ btn.onclick=()=>{tab=4;select(d)}
+ grid.append(btn)
+ }
+ }else daily(day)
+ $('footer').textContent='* VWL am 21.04. ist vorläufig. Änderungen bleiben in diesem Browser.'
+}
+function daily(day){
+ const state=pages[day]??={}
+ const tasks=data.filter(t=>t.date===day).sort((a,b)=>(a.start||'').localeCompare(b.start||''))
+ $('#counts').innerHTML='<button id="return">'+icon('chevron-left')+' Monat</button>'
+ $('#return').onclick=()=>{tab=3;render()}
+ const fields=(prefix,todo=false)=>[1,2,3].map(i=>`<div class="entry">${todo?'<input type="checkbox" aria-label="Aufgabe '+i+' erledigt" data-id="done'+i+'">':''}<input data-id="${prefix+i}" aria-label="${prefix+' '+i}" placeholder="${prefix+' '+i}"></div>`).join('')
+ sheet.innerHTML=`
+ <div id="dayhead"><h2>${format(selected,{dateStyle:'full'})}</h2><label><input type="checkbox" data-id="buffer"> Puffertag</label><button class="primary" id="create">+ Einheit</button></div>
+ <div class="paper"><section><h3>${icon('clock')} Zeitplan</h3><div id="schedule"></div></section>
+ <section><h3>Top Prioritäten</h3>${fields('Priorität')}<h3>Notizen</h3><textarea data-id="notes" aria-label="Notizen"></textarea></section>
+ <section><h3>Trinkmenge</h3><div id="water"></div><div id="examToday"></div><h3>Persönliche To-dos</h3>${fields('Aufgabe',true)}</section></div>`
+ $('#create').onclick=()=>openEdit()
+ for(const [p,s,k,t] of exams)if(k===day)$('#examToday').innerHTML=`<em ${style(s)}>Prüfung · ${p} ${s}${t?' (vorläufig)':''}</em>`
+ const schedule=$('#schedule')
+ for(let h=5;h<=21;h++){
+ const list=tasks.filter(t=>{
+ const hour=t.start?Number(t.start.split(':')[0]):-1
+ return h===5?hour<6||hour>21:h===hour
+ })
+ if(h===5&&!list.length)continue
+ const row=document.createElement('div')
+ const hour=String(h).padStart(2,'0')
+ row.innerHTML=h===5?'<b>Weitere</b>':`<button aria-label="Einheit um ${hour} Uhr hinzufügen">${hour}</button><input aria-label="${hour} Uhr" data-id="h${hour}">`
+ if(h!==5)row.querySelector('button').onclick=()=>openEdit(null,hour+':00')
+ schedule.append(row)
+ for(const t of list){
+ const item=card(t)
+ item.querySelector('.details span').textContent=[t.start,t.subject].filter(Boolean).join(' · ')
+ schedule.append(item)
+ }
+ }
+ $('#sheet').querySelectorAll('[data-id]').forEach(el=>{
+ const prop=el.type==='checkbox'?'checked':'value'
+ el[prop]=state[el.dataset.id]??(prop==='checked'?false:'')
+ el.oninput=()=>{state[el.dataset.id]=el[prop];persist()}
+ })
+ function water(){
+ $('#water').replaceChildren()
+ for(let n=1;n<=6;n++){
+ const btn=document.createElement('button')
+ btn.setAttribute('aria-label',n+' von 6 Gläsern')
+ btn.setAttribute('aria-pressed',n<=state.water)
+ btn.innerHTML='<svg viewBox="0 0 20 26"><path d="M10 1C8 6 2 12 2 17a8 8 0 0 0 16 0c0-5-6-11-8-16Z"/></svg>'
+ btn.onclick=()=>{state.water=state.water===n?n-1:n;persist();water()}
+ $('#water').append(btn)
+ }
+ }
+ water()
+}
