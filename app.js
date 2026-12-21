@@ -7,19 +7,32 @@ const format=(d,options)=>d.toLocaleDateString('de-DE',options)
 const time=m=>m<60?m+' Min.':Math.floor(m/60)+' Std.'+(m%60?' '+m%60+' Min.':'')
 const sum=list=>list.reduce((n,t)=>n+t.minutes,0)
 const palette={
- BRC:['#a24618','#ffeadc','briefcase-business'],
- Mathe:['#6141a5','#eee8ff','calculator'],
- VWL:['#186850','#def5e9','globe'],
- BIN:['#175ea2','#e1efff','code-xml'],
- Englisch:['#8f4367','#fae5ef','languages']
+ BRC:['apricot','briefcase-business'],
+ Mathe:['lilac','calculator'],
+ VWL:['mint','globe'],
+ BIN:['sky','code-xml'],
+ Englisch:['rose','languages']
 }
 function canonical(s){
  const labels={brc:'BRC',mathe:'Mathe',mathematik:'Mathe',bin:'BIN',informatik:'BIN','berufliche informatik':'BIN',vwl:'VWL',volkswirtschaft:'VWL',englisch:'Englisch',english:'Englisch'}
  const id=s.trim().toLowerCase()
  return Object.hasOwn(labels,id)?labels[id]:s
 }
-function color(s){return Object.hasOwn(palette,canonical(s))?palette[canonical(s)]:['#405563','#e9eff4','book-open']}
-function style(s){const [a,b]=color(s);return `style="--color:${a};--light:${b}"`}
+function color(s){return Object.hasOwn(palette,canonical(s))?palette[canonical(s)]:['slate','book-open']}
+function style(s){return `data-hue="${color(s)[0]}"`}
+function setTheme(dark){
+ document.documentElement.dataset.theme=dark?'dark':'light'
+ $('#theme').innerHTML=icon(dark?'sun':'moon')
+ $('#theme').title=dark?'Helle Ansicht':'Dunkle Ansicht'
+ $('#theme').setAttribute('aria-label',$('#theme').title)
+ document.querySelector('meta[name=theme-color]').content=dark?'#151625':'#f7f8fc'
+}
+setTheme(document.documentElement.dataset.theme==='dark')
+$('#theme').onclick=()=>{
+ setTheme(document.documentElement.dataset.theme!=='dark')
+ localStorage.setItem('lernpfad-theme',document.documentElement.dataset.theme)
+}
+$('#brand').onclick=()=>go(5)
 const dateOf=str=>new Date(str+'T12:00')
 const human=d=>format(dateOf(d),{day:'2-digit',month:'2-digit'})
 const fullDate=d=>format(dateOf(d),{weekday:'short',day:'numeric',month:'long'})
@@ -60,6 +73,7 @@ function go(index,d=selected){
 function save(){localStorage.setItem(storage,JSON.stringify(data));render()}
 document.querySelectorAll('nav button').forEach(el=>{
  const i=Number(el.dataset.tab)
+ el.insertAdjacentHTML('afterbegin',icon(['calendar-range','book-open','chart-column','calendar-days','calendar-1','layout-dashboard'][i]))
  el.onclick=()=>go(i)
 })
 $('#add').insertAdjacentHTML('afterbegin',icon('plus'))
@@ -69,7 +83,7 @@ $('#prev').onclick=()=>select(shift(selected,-7))
 $('#next').onclick=()=>select(shift(selected,7))
 $('#today').onclick=()=>select(new Date())
 function select(d){selected=d;render()}
-function bar(p){return `<div class="bar"><i style="width:${p}%"></i></div>`}
+function bar(p){return `<div class="bar" role="progressbar" aria-label="Fortschritt" aria-valuenow="${Math.round(p)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p}%"></i></div>`}
 function render(){
  document.querySelectorAll('nav button').forEach(b=>{
  const active=Number(b.dataset.tab)===tab
@@ -85,13 +99,13 @@ function render(){
  if(tab===5)return dashboard()
  if(tab===1)return library()
  if(tab>=3)return planner()
- $('h1').textContent=['Mein Lernplan','Meine Fächer','Statistik'][tab]
+ $('#viewHeading h1').textContent=['Meine Woche','Meine Fächer','Statistik'][tab]
  const start=shift(selected,-((selected.getDay()+6)%7))
  const days=Array.from({length:7},(_,i)=>shift(start,i))
  const list=ordered(data.filter(t=>t.date>=key(start)&&t.date<=key(days[6])))
  const done=list.filter(t=>t.done)
  const percent=list.length?Math.round(done.length/list.length*100):0
- $('#hero').innerHTML=`<div><div class="row">${icon('flag')} Wochenfortschritt</div>
+ $('#hero').innerHTML=`<div><div class="eyebrow">${icon('flag')} Wochenfortschritt</div>
  <b>${percent} % <small> · ${done.length} von ${list.length} erledigt</small></b>${bar(percent)}
  <div class="meta">${icon('clock')} ${time(sum(done))} von ${time(sum(list))} gelernt</div></div>`
  const same=start.getMonth()===days[6].getMonth()
@@ -118,29 +132,71 @@ function render(){
    content.insertAdjacentHTML('beforeend',dayLabels(key(selected)))
    current.forEach(t=>content.append(card(t)))
  }
- if(tab===2)for(const d of days){
- const tasks=list.filter(t=>t.date===key(d))
- if(!tasks.length)continue
- const completed=tasks.filter(t=>t.done)
- content.insertAdjacentHTML('beforeend',`<div class="summary"><h3>${format(d,{weekday:'long'})}</h3><p>${completed.length} von ${tasks.length} erledigt · ${time(sum(completed))} von ${time(sum(tasks))} gelernt</p>${bar(100*sum(completed)/sum(tasks))}</div>`)
- }
+ if(tab===2&&list.length)weeklyStats(content,list,days)
  if(!(tab?list:current).length)content.insertAdjacentHTML('beforeend',`<div class="summary">Für diese${tab?' Woche':'n Tag'} sind noch keine Lerneinheiten geplant.</div>`)
 
+}
+function weeklyStats(content,list,days){
+ const totals=days.map(d=>{
+  const items=list.filter(t=>t.date===key(d))
+  const done=items.filter(t=>t.done)
+  return {d,planned:sum(items),completed:sum(done),count:items.length,finished:done.length}
+ })
+ const peak=Math.max(1,...totals.map(entry=>entry.planned))
+ const subjects=[...new Set(list.map(t=>canonical(t.subject)))]
+ const rows=subjects.map(name=>{
+  const tasks=list.filter(t=>canonical(t.subject)===name)
+  const n=tasks.filter(t=>t.done).length
+  return `<div class="subjectProgress" ${style(name)}>
+   <div class="row"><strong>${escapeText(name)}</strong><span>${n} von ${tasks.length} erledigt</span></div>
+   ${bar(n/tasks.length*100)}
+  </div>`
+ })
+ const columns=totals.map(({d,planned,completed})=>{
+  const description=format(d,{dateStyle:'full'})+', '+completed+' von '+planned+' Minuten erledigt'
+  return `<button class="chartDay" aria-label="${description}" title="${description}">
+   <span>${planned}</span>
+   <span class="meter" style="height:${100*planned/peak}px"><i style="height:${planned?100*completed/planned:0}%"></i></span>
+   <strong>${format(d,{weekday:'short'}).slice(0,2)}</strong>
+  </button>`
+ })
+ content.innerHTML=`<div class="columns"><section class="summary">
+  <h2>Lernzeit in Minuten</h2>
+  <div class="legend"><span>Geplant</span><span>Erledigt</span></div>
+  <div class="chart">${columns.join('')}</div>
+  </section><section class="summary"><h2>Einheiten pro Fach</h2>${rows.join('')}</section></div>
+  <div class="row subLine"><h2>Wochenbilanz</h2></div><div class="dailyStats"></div>`
+ content.querySelectorAll('.chartDay').forEach((el,i)=>el.onclick=()=>go(4,days[i]))
+ for(const {d,planned,completed,count,finished} of totals){
+  if(!count)continue
+  const btn=document.createElement('button')
+  btn.innerHTML=`<strong>${format(d,{weekday:'long'})}</strong><span>${finished} von ${count} erledigt</span>
+   <span>${time(completed)} von ${time(planned)}</span>${icon('chevron-right')}`
+  btn.onclick=()=>go(4,d)
+  content.querySelector('.dailyStats').append(btn)
+ }
+}
+function relativeDate(d){
+ if(d===todayKey)return 'Heute'
+ if(d===key(shift(dateOf(todayKey),1)))return 'Morgen'
+ return format(dateOf(d),{weekday:'short',day:'numeric',month:'short'})
 }
 function card(t,includeDate=false){
  const el=document.createElement('article')
  if(t.done)el.className='done'
- el.innerHTML=`<button class="box" aria-label="${escapeText(t.topic)} erledigt" aria-pressed="${!!t.done}">${t.done?icon('check'):''}</button>
- <span class="tile" ${style(t.subject)}>${icon(color(t.subject)[2])}</span>
- <button class="details" ${style(t.subject)}><span>${escapeText([includeDate?fullDate(t.date):'',t.start,t.subject].filter(Boolean).join(' · '))}</span><h3>${escapeText(t.topic)}</h3></button>
+ const label=[includeDate?relativeDate(t.date):'',t.start].filter(Boolean).join(' · ')
+ el.innerHTML=`<button class="box" title="${t.done?'Wieder öffnen':'Abhaken'}" aria-label="${escapeText(t.topic)} erledigt" aria-pressed="${!!t.done}">${icon('check')}</button>
+ <button class="details" ${style(t.subject)}>
+   <span class="taskline"><strong>${escapeText(t.topic)}</strong><span class="badge">${escapeText(t.subject)}</span></span>
+   <span class="taskmeta">${label?icon('calendar')+escapeText(label)+'<i></i>':''}${icon('clock-3')}${time(t.minutes)}</span>
+ </button>
  ${resourceLink(t,true)}
- <span class="duration">${icon('clock')}${time(t.minutes)}</span>
- <button class="play" aria-label="Timer starten">${icon('play')}</button><button class="edit" aria-label="Bearbeiten">${icon('chevron-right')}</button>`
+ <button class="play" aria-label="Timer starten" title="Timer starten">${icon('play')}</button>`
  el.onclick=e=>{
- if(e.target.closest('a'))return
- if(e.target.closest('.box')){t.done=!t.done;save()}
- else if(e.target.closest('.play'))launch(t)
- else showLesson(t)
+  if(e.target.closest('a'))return
+  if(e.target.closest('.box')){t.done=!t.done;save()}
+  else if(e.target.closest('.play'))launch(t)
+  else showLesson(t)
  }
  return el
 }
@@ -209,6 +265,8 @@ $('#forward').innerHTML=icon('chevron-right')
 $('#back').onclick=()=>navigate(-1)
 $('#forward').onclick=()=>navigate(1)
 $('#now').onclick=()=>select(new Date())
+$('#print').insertAdjacentHTML('afterbegin',icon('printer'))
+$('#now').insertAdjacentHTML('afterbegin',icon('calendar-check'))
 $('#print').onclick=()=>window.print()
 $('#jump').onchange=e=>{
  if(e.target.value)select(dateOf(e.target.value+(tab===3?'-01':'')))
@@ -216,8 +274,9 @@ $('#jump').onchange=e=>{
 function planner(){
  const day=key(selected),month=day.slice(0,7)
  const isMonth=tab===3
+ $('#planner').classList.toggle('monthly',isMonth)
  $('#subtitle').textContent=isMonth?'Monatsübersicht':'Tagesübersicht'
- $('.mast h2').textContent=isMonth?format(selected,{month:'long',year:'numeric'}):'Lernplan'
+ $('.mast h2').textContent=isMonth?format(selected,{month:'long',year:'numeric'}):format(selected,{weekday:'long',day:'numeric',month:'long'})
  $('#jump').type=isMonth?'month':'date'
  $('#jump').value=isMonth?month:day
  $('#exams').innerHTML=exams.map(([p,s,date])=>
@@ -267,10 +326,10 @@ function daily(day){
  $('#return').onclick=()=>{tab=3;render()}
  const fields=(prefix,todo=false)=>[1,2,3].map(i=>`<div class="entry">${todo?'<input type="checkbox" aria-label="Aufgabe '+i+' erledigt" data-id="done'+i+'">':''}<input data-id="${prefix+i}" aria-label="${prefix+' '+i}" placeholder="${prefix+' '+i}"></div>`).join('')
  sheet.innerHTML=`
- <div id="dayhead"><h2>${format(selected,{dateStyle:'full'})}</h2><label><input type="checkbox" data-id="buffer"> Puffertag</label><button class="primary" id="create">+ Einheit</button></div>
+ <div id="dayhead"><h2>${tasks.length} ${tasks.length===1?'Einheit':'Einheiten'} · ${time(sum(tasks))}</h2><label><input type="checkbox" data-id="buffer"> Puffertag</label><button class="primary" id="create">+ Einheit</button></div>
  <div id="dayLabels">${dayLabels(day)}</div><div class="paper"><section><h3>${icon('clock')} Zeitplan</h3><div id="schedule"></div></section>
- <section><h3>Top Prioritäten</h3>${fields('Priorität')}<h3>Notizen</h3><textarea data-id="notes" aria-label="Notizen"></textarea></section>
- <section><h3>Trinkmenge</h3><div id="water"></div><div id="examToday"></div><h3>Persönliche To-dos</h3>${fields('Aufgabe',true)}</section></div>`
+ <section><h3>${icon("flag")}Top-Prioritäten</h3>${fields('Priorität')}<h3>${icon("notebook-pen")}Notizen</h3><textarea data-id="notes" aria-label="Notizen"></textarea></section>
+ <section><h3>${icon("droplet")}Trinkmenge</h3><div id="water"></div><h3>${icon("list-checks")}Persönliche To-dos</h3>${fields('Aufgabe',true)}</section></div>`
  $('#create').onclick=()=>openEdit()
  const schedule=$('#schedule')
  for(let h=5;h<=21;h++){
@@ -286,7 +345,7 @@ function daily(day){
  schedule.append(row)
  for(const t of list){
  const item=card(t)
- item.querySelector('.details span').textContent=[t.start,t.subject].filter(Boolean).join(' · ')
+
  schedule.append(item)
  }
  }
@@ -331,7 +390,7 @@ function dayLabels(day){
 function link(id,short=false,chapter=""){
  const [,path,name]=materials[id]
  const url='https://schafermax809-arch.github.io/'+path+'/'+(chapter?'#'+chapter:'')
- return `<a class="resource" href="${url}" target="_blank" rel="noopener" aria-label="${name} öffnen" title="${name}">${short?(chapter?'Zur Übung':'Lernseite'):name}${icon('arrow-up-right')}</a>`
+ return `<a class="resource" href="${url}" target="_blank" rel="noopener" aria-label="${name} öffnen" title="${name}">${short?icon('book-open')+'<span>'+(chapter?'Übung':'Lernseite')+'</span>':name}${icon('arrow-up-right')}</a>`
 }
 function resourceLink(t,short=false){
  const id=t.resource||linksFor(canonical(t.subject))[0]
@@ -343,7 +402,7 @@ function showLesson(t){
  const area=areas[canonical(t.subject)]?.[t.area]
  $('#lessonLabel').textContent=[t.subject,area].filter(Boolean).join(' · ')
  $('#lessonTitle').textContent=t.topic
- $('#lessonMeta').textContent=[format(dateOf(t.date),{dateStyle:'full'}),t.start,time(t.minutes)].filter(Boolean).join(' · ')
+ $('#lessonMeta').textContent=[format(dateOf(t.date),{weekday:'short',day:'numeric',month:'short',year:'numeric'}),t.start,time(t.minutes)].filter(Boolean).join(' · ')
  $('#lessonMeta').insertAdjacentHTML('beforeend',icon('calendar-days'))
  $('#lessonMeta').onclick=()=>{modal.close();go(4,dateOf(t.date))}
  $('#lessonTask').textContent=t.notes||'Noch keine Notizen.'
@@ -359,16 +418,21 @@ function showLesson(t){
 function examList(){
  return exams.map(([p,s,d,meta])=>{
    const range=p==='P5'&&oralPending()
-   return `<button ${style(s)} data-day="${d}" class="examLink"><span class="tile">${icon(color(s)[2])}</span>
-     <span>${s}<small>${p} · ${meta||'Schriftlich'}</small></span><b>${range?'19.05.–07.06.':human(d)}</b>${icon('chevron-right')}</button>`
+   const left=Math.round((dateOf(d)-dateOf(todayKey))/86400000)
+   const countdown=left===0?'Heute':left===1?'Morgen':left>0?'In '+left+' Tagen':'Vergangen'
+   return `<button ${style(s)} data-day="${d}" class="examLink">
+     <span class="tile">${icon(color(s)[1])}</span>
+     <span class="examTitle">${s}<small>${p} · ${meta||'Schriftlich'}</small></span>
+     <span class="deadline">${range?'19.05.–07.06.':format(dateOf(d),{day:'2-digit',month:'long'})}<small>${range?'Zeitraum':countdown}</small></span>
+    </button>`
  }).join('')
 }
 function subjectBox(s){
  const items=data.filter(t=>canonical(t.subject)===s)
  const done=items.filter(t=>t.done).length
  const p=items.length?Math.round(done/items.length*100):0
- return `<section class="subjectBox" ${style(s)}><div class="row"><span class="tile">${icon(color(s)[2])}</span>
- <h3>${s}</h3><span>${done}/${items.length}</span></div>${bar(p)}
+ return `<section class="subjectBox" ${style(s)}><button class="subjectTitle" data-subject="${s}"><span class="tile">${icon(color(s)[1])}</span>
+ <strong>${s}</strong><span>${done}/${items.length}</span></button>${bar(p)}
  <div class="linkList">${linksFor(s).map(id=>link(id)).join('')}</div></section>`
 }
 let showCompleted=false
@@ -381,31 +445,40 @@ function dashboard(){
  const current=future[0]||open[0]
  const next=showCompleted?ordered(data).filter(t=>t.done).reverse():[...future,...open.filter(t=>t.date<todayKey)]
  root.innerHTML=`
- <div class="row topLine"><div><div class="eyebrow">Niedersachsen · Abitur 2027</div><h1>Mein Lernplan</h1></div>
- <button class="primary" id="newTask">${icon('plus')} Einheit <span>hinzufügen</span></button></div>
  <section class="vista">
- <div class="eyebrow">${icon('flag')} Gesamtfortschritt</div>
- <div class="numbers"><b>${percent} %</b> <span>${done} von ${data.length} Einheiten</span></div>
+ <div class="heroCopy">
+ <div class="eyebrow">${icon('graduation-cap')} Abitur 2027 <i></i> Niedersachsen</div>
+ <h1>Mein Lernplan</h1>
+ <div class="numbers"><span><strong>${done} von ${data.length}</strong> Einheiten erledigt</span><b>${percent} %</b></div>
  ${bar(percent)}
- <div class="heroFoot">${icon('calendar-days')} 21. Dez. 2026 – 18. Mai 2027</div>
+ <button class="primary" id="newTask">${icon('plus')} Einheit hinzufügen</button>
+ </div>
  </section>
- <div class="columns"><section>
- <div class="row subLine"><h2>${showCompleted?'Erledigte Einheiten':'Nächste Einheiten'}</h2><button class="muted" id="toggle">${showCompleted?'Offen':'Erledigt'} ${icon('rotate-ccw')}</button></div>
+ <div class="columns"><section class="panel">
+ <div class="row subLine"><h2>${showCompleted?'Erledigte Einheiten':'Nächste Einheiten'}</h2>
+ <div class="segmented" role="group" aria-label="Einheiten anzeigen">
+ <button id="openOnly" aria-pressed="${!showCompleted}">Offen</button><button id="completedOnly" aria-pressed="${showCompleted}">Erledigt</button></div></div>
  <div id="queue"></div>
  <button class="more" id="allTasks">Zum Monatsplan ${icon('arrow-right')}</button>
  </section>
- <aside><div class="row subLine"><h2>Prüfungstermine</h2><button class="muted" id="about" aria-label="Planung und Quellen">${icon('info')}</button></div>
+ <aside class="panel"><div class="row subLine"><h2>Prüfungstermine</h2><button class="muted" id="about" aria-label="Planung und Quellen" title="Planung und Quellen">${icon('info')}</button></div>
  <div class="examList">${examList()}</div>
- <button class="more" id="personal">${icon('calendar-check')} P5-Termin ${oralPending()?'eintragen':'ändern'}</button>
+ <button class="more" id="personal">${icon('calendar-plus')} P5-Termin ${oralPending()?'eintragen':'ändern'}</button>
  </aside></div>
  <div class="row subLine"><h2>Deine Lernseiten</h2><button class="muted" id="allSubjects">Alle Fächer ${icon('arrow-right')}</button></div>
  <div class="subjectGrid">${Object.keys(subjectNames).map(subjectBox).join('')}</div>`
  $('#newTask').onclick=()=>{openEdit();form.elements.date.value=key(new Date())}
- $('#toggle').onclick=()=>{showCompleted=!showCompleted;dashboard()}
+ $('#openOnly').onclick=()=>{showCompleted=false;dashboard()}
+ $('#completedOnly').onclick=()=>{showCompleted=true;dashboard()}
  $('#about').onclick=showSources
  $('#personal').onclick=()=>{showSources();$('#oral').focus()}
  $('#allTasks').onclick=()=>go(3,current?dateOf(current.date):selected)
  $('#allSubjects').onclick=()=>go(1)
+ root.querySelectorAll('.subjectTitle').forEach(button=>button.onclick=()=>{
+  subject=button.dataset.subject
+  areaFilter=''
+  go(1)
+ })
  root.querySelectorAll('.examLink').forEach((el,i)=>el.onclick=()=>{
   if(exams[i][0]==='P5'&&oralPending())return showSources()
   go(4,dateOf(el.dataset.day))
@@ -425,7 +498,7 @@ function library(){
  const totals=Object.hasOwn(areas,subject)?areas[subject]:null
  root.innerHTML=`<div class="row topLine"><div><div class="eyebrow">Abitur 2027</div><h1>Meine Fächer</h1></div>
  <button class="outline" id="basis">${icon('info')} Quellen</button></div>
- <div class="choices">${names.map(s=>`<button aria-pressed="${s===subject}" ${style(s)}>${icon(color(s)[2])}${escapeText(s)}</button>`).join('')}</div>
+ <div class="choices">${names.map(s=>`<button aria-pressed="${s===subject}" ${style(s)}>${icon(color(s)[1])}${escapeText(s)}</button>`).join('')}</div>
  <div class="course" ${style(subject)}>
  <div><h2>${escapeText(Object.hasOwn(subjectNames,subject)?subjectNames[subject]:subject)}</h2>
  <p>${done} von ${tasks.length} erledigt · ${time(sum(tasks))} geplant</p>
@@ -440,7 +513,7 @@ function library(){
  $('#only').onchange=e=>{onlyOpen=e.target.checked;library()}
  if(totals){
   $('#area').value=areaFilter
-  $('#area').onchange=e=>{areaFilter=e.target.value;library()}
+  $('#area').onchange=e=>{areaFilter=e.target.value;library();$('#area').focus({preventScroll:true})}
  }
  const groups=$('#groups')
  if(!filtered.length)groups.textContent='Keine passenden Einheiten.'
