@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 220">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#bde6e1"/><stop offset="1" stop-color="#fff5ce"/></linearGradient>
+<linearGradient id="mist"><stop stop-color="#e2f5ee"/><stop offset=".34" stop-color="#e2f5ee" stop-opacity="0"/></linearGradient>
+<path id="pine" d="M0 0l-5 17 3-1-7 14 5-2-8 16 10-2v7h4v-7l10 2-8-16 5 2-7-14 3 1Z"/>
+<g id="wood"><use href="#pine" transform="translate(0 13) scale(.8)"/><use href="#pine" x="14"/><use href="#pine" transform="translate(28 19) scale(.7)"/><use href="#pine" transform="translate(38 10) scale(.85)"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0h760v220H0z"/>
+<circle cx="363" cy="85" r="52" fill="#ffdf91"/>
+<path fill="#fffdf0" opacity=".8" d="M170 66q10-8 26-7 21-27 49-6 14-5 24 6l30 7ZM610 43l25-5q9-12 21-8 18-21 38 1 11-2 17 6l28 6Z"/>
+<path fill="#9ccfc4" d="M0 145l120-22 98-33 41 19 29-8 54 28 88-38 78 27 121-49 61 24 70-35v162H0"/>
+<path fill="#61afa5" d="M70 174l159-48 38 6 46-19 63 26 61-42 26-6 60-47 44 31 27 8 82 57 84-32v112H70"/>
+<path fill="#31887f" d="M523 44l-9 31 13 9-17 12-29 40 77-29 42 13 47 7-53-44-27-8Z"/>
+<path fill="#fcf9df" d="M453 99l70-55 44 31 27 8 15 13-44-12-19-12 4 14-25-20-15 17-5-8-20 17 3-10Z"/>
+<path stroke="#214942" stroke-width="2" d="M523 45V13"/><path fill="#f37148" d="M524 13q12-4 28 4l-7 5 6 6q-15-6-27-2"/>
+<path stroke="#24665f" fill="none" stroke-width="2" stroke-linecap="round" d="M302 37q6 0 9 5 1-5 8-7m-40 11q5-1 8 4 1-4 6-5m130 19q5 0 7 4 2-4 7-5"/>
+<path fill="#388f80" d="M0 160Q160 98 328 153T760 78V220H0"/>
+<path fill="#92c891" d="M0 193Q150 126 316 159T586 139L760 170V220H0"/>
+<path fill="#54a278" d="M213 220Q385 171 486 181T760 102V220Z"/>
+<path fill="#ffebb4" d="M508 145q-75 9-31 16t-32 19q-90 12-58 40h45q-47-21 26-34 83-15 26-26-41-6 24-15"/>
+<g fill="#216d62"><use href="#wood" transform="translate(610 104) scale(1.3)"/><use href="#wood" transform="translate(665 77) scale(1.5)"/><use href="#wood" transform="translate(207 122)"/><use href="#wood" transform="translate(254 144) scale(.7)"/></g>
+<path fill="#20695b" d="M0 155q166-20 350 65H0M491 220q117-61 269-94v94"/>
+<g fill="#114d49"><use href="#wood" transform="translate(644 80) scale(2.6)"/><use href="#wood" transform="translate(585 143) scale(1.6)"/><use href="#wood" transform="translate(120 107) scale(2)"/><path d="M522 220q132-46 238-52v52M0 184l167-4 126 40H0"/></g>
+<path fill="url(#mist)" d="M0 0h760v220H0z"/>
+</svg>
